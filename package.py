@@ -44,14 +44,16 @@ def build(stage, thumbprint, msi=False):
         suffix = ""
     if msi:
         from installer_msi import create_msi
-        create_msi(out, stage / "SysDatIQ-Setup-0.2.msi")
+        create_msi(out, stage / "SysDatIQ-Setup-0.3.msi")
     else:
         subprocess.run(["makensis", "-V2", *flags, "Setup.nsi"], cwd=stage, check=True)
     ext = "msi" if msi else "exe"
-    installer = stage / f"SysDatIQ-Setup-0.2.{ext}"
+    installer = stage / f"SysDatIQ-Setup-0.3.{ext}"
     if thumbprint:
         sign(installer, thumbprint)
-    dest = ROOT / f"SysDatIQ-Setup-0.2{suffix}.{ext}"
+    dest = ROOT / f"SysDatIQ-Setup-0.3{suffix}.{ext}"
+    if msi and thumbprint:
+        dest = ROOT / "SysDatIQ-Setup-0.3.0.msi"
     digest = hashlib.sha256(installer.read_bytes()).hexdigest()
     installer.replace(dest)
     dest.with_suffix("."+ext+".sha256").write_text(f"{digest}  {dest.name}\n", encoding="ascii")

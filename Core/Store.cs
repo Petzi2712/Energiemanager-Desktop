@@ -99,7 +99,7 @@ public sealed partial class Store : IDisposable
             while(r.Read()) customers.Add(new{id=r.GetInt64(0),nummer=r.GetString(1),name=r.GetString(2),fertig=r.GetInt64(3)>0});
         var rows=History(customer);
         foreach(var meter in rows.Where(x=>x.Field("art")=="Messstelle")){
-            var values=rows.Where(x=>x.Field("messstelle")==meter.Field("id")).OrderBy(x=>Time(x.Field("datum"))).ToArray();
+            var values=rows.Where(x=>x.Field("art")=="Ablesung" && x.Field("messstelle")==meter.Field("id")).OrderBy(x=>Time(x.Field("datum"))).ToArray();
             if(values.Length>0){
                 meter["stand"]=values.Last().Field("stand");
                 meter["bis"]=values.Last().Field("datum");
@@ -118,7 +118,7 @@ public sealed partial class Store : IDisposable
         ["Standort"]="name adresse", ["Gebäude"]="name standort",
         ["Anlage"]="name standort gebäude kategorie anzahl kW stunden last direkt",
         ["Messstelle"]="name standort medium einheit gerät faktor eltern",
-        ["Ablesung"]="messstelle datum stand", ["Abschluss"]="notiz", ["Notiz"]="notiz",
+        ["Arbeitspreis"]="messstelle ab tarif", ["Ablesung"]="messstelle datum stand", ["Abschluss"]="notiz", ["Notiz"]="notiz",
         ["Aufgabe"]="name frist wer", ["Erledigt"]="aufgabe",
         ["Fahrzeug"]="name modell antrieb km", ["Vertrag"]="name nummer beginn ende preis",
         ["Maßnahme"]="name anlage prozent preis investition förderung mehrkosten jahre zins notiz",
@@ -171,6 +171,14 @@ public sealed partial class Store : IDisposable
                     var parent=Ref("eltern",kind);
                     Require(new[]{"standort","medium","einheit"}.All(k=>parent.Field(k)==F(k)),"Standort, Medium und Einheit müssen zum Hauptzähler passen.");
                 }
+                break;
+            case "Arbeitspreis":
+                var point=Ref("messstelle","Messstelle");
+                var start=Time(F("ab"));
+                d.Number("tarif",10000);
+                Require(!Of(kind).Any(x=>x.Field("messstelle")==F("messstelle") && Time(x.Field("ab"))==start),
+                    "Für diesen Zeitpunkt gibt es schon einen Arbeitspreis.");
+                d["einheit"]="€/"+point.Field("einheit");
                 break;
             case "Ablesung":
                 var meter=Ref("messstelle","Messstelle");

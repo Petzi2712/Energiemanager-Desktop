@@ -11,6 +11,7 @@ sealed partial class MainWindow
     {
         if (page == 16)
         {
+            UpdatePanel();
             var box = Card(body);
             Text(box, "Verschlüsselte Datensicherung", 20);
             BackupForm(box, false);
@@ -20,13 +21,17 @@ sealed partial class MainWindow
         }
         if (page == 1 || customer == 0)
         {
+            if (customer==0 && page!=16)Text(body,page==1?"Kundenverwaltung":"Kundenübersicht",27);
             if (page == 1) Form("Kunde");
             else if (page != 0) Text(body, "Bitte zuerst eine Kundenakte öffnen.");
             var summary = Card(body);
             Text(summary, $"{customers.Length} Kunden   ·   {customers.Count(c => !c["fertig"]!.GetValue<bool>())} offene Erstaufnahmen", 19);
-            if (page != 1) ActionButton(summary, "Kunde anlegen", () => Navigate(1), true);
-            var search = Add(summary, new TextBox { Padding = new Thickness(9) });
-            Text(summary, "Suche nach Firma oder Kundennummer", 13);
+            var tools=Add(summary,new DockPanel{Margin=new Thickness(4,14,4,18)});
+            if(page!=1)Tool(Right(tools,new StackPanel()),18,"Kunde anlegen",()=>Navigate(1),true);
+            var input=Add(tools,new StackPanel{Margin=new Thickness(0,0,20,0)});
+            Text(input,"Firma oder Kundennummer suchen",13,muted).Margin=new Thickness(0,0,0,6);
+            var search = Add(input, new TextBox { Padding = new Thickness(9) });
+
             var matches = Add(summary, new StackPanel());
             void Filter()
             {
@@ -35,10 +40,21 @@ sealed partial class MainWindow
                 {
                     var label = c.Field("name") + "   ·   " + c.Field("nummer");
                     if (label.Contains(search.Text, StringComparison.CurrentCultureIgnoreCase))
-                        ActionButton(matches, label, () => SelectCustomer(Id(c)));
+                    {
+                        Add(matches,new Border{Background=line,Height=1});
+                        var row=Add(matches,new DockPanel{Margin=new Thickness(2,9,2,9)});
+                        Tool(Right(row,new StackPanel()),0,"Analyse öffnen",()=>SelectCustomer(Id(c)));
+                        var state=Text(Right(row,new StackPanel()),c["fertig"]!.GetValue<bool>()?"Erstaufnahme abgeschlossen":"Erstaufnahme offen",13,muted);
+                        state.Margin=new Thickness(10,15,28,0);
+                        var company=Add(row,new StackPanel());
+                        Text(company,c.Field("name"),16).Margin=new Thickness(4,3,4,1);
+                        Text(company,"Nr. "+c.Field("nummer"),12,muted);
+                    }
                 }
+                if(matches.Children.Count==0)Text(matches,customers.Length==0?"Lege die erste Kundenakte an.":"Keine Treffer.",14,muted);
             }
             search.TextChanged += (_, _) => Filter(); Filter();
+            if(customer!=0)ListRows(rows.Where(r=>r.Field("art") is "Kunde" or "Notiz" or "Abschluss"));
             return;
         }
         void Module(params string[] types)
@@ -48,22 +64,15 @@ sealed partial class MainWindow
         switch (page)
         {
             case 0:
-                var panel = Card(body);
-                Text(panel, Of("Kunde").First().Field("name"), 22);
-                Text(panel, $"{Of("Anlage").Count()} Anlagen   ·   {Of("Messstelle").Count()} Messstellen   ·   {Of("Aufgabe").Count() - Of("Erledigt").Count()} offene Aufgaben");
-                var links = Add(panel, new WrapPanel());
-                ActionButton(links, "Erstaufnahme fortsetzen", () => Navigate(2), true);
-                ActionButton(links, "Ablesung erfassen", () => Navigate(6));
-                ActionButton(links, "Bericht erstellen", () => Navigate(11));
-                Balance();
-                ListRows(rows.Where(r => r.Field("art") is "Kunde" or "Notiz" or "Abschluss"));
+                Dashboard();
                 break;
             case 2:
                 var intro = Card(body);
                 var elapsed = (DateTimeOffset.Now - DateTimeOffset.Parse(rows.First().Field("zeit"))).TotalMinutes;
                 Text(intro, $"Schritt {step + 1} von {Interview.Length}   ·   {Math.Max(0, 240 - (int)elapsed)} Minuten Restbudget seit Kundenanlage", 18);
                 if (elapsed >= 210) Text(intro, "Abschluss empfohlen. Eingaben bleiben möglich.");
-                Add(intro, new ProgressBar { Maximum = Interview.Length, Value = step + 1, Height = 7, Foreground = teal });
+                var progress=Add(intro,new System.Windows.Controls.Primitives.UniformGrid{Rows=1,Margin=new Thickness(0,8,0,14)});
+                foreach(var k in Interview)Add(progress,new Border{Height=5,CornerRadius=new CornerRadius(3),Margin=new Thickness(3,0,3,0),Background=Of(k).Any()?teal:k==Interview[step]?ColorBrush("#69C9AC"):line});
                 var tabs = Add(intro, new WrapPanel());
                 foreach (var k in Interview) ActionButton(tabs, (Of(k).Any() ? "✓  " : "") + k, () => { step = Array.IndexOf(Interview, k); ShowPage(); }, k == Interview[step]);
                 Form(Interview[step], true); ListRows(Of(Interview[step]));
@@ -73,7 +82,7 @@ sealed partial class MainWindow
             case 5: Module("Fahrzeug"); break;
             case 6: Form("Ablesung"); Csv(); Readings(); break;
             case 7: Balance(); Text(body, "Messwerte von der ersten bis zur letzten Ablesung je Gerät. Unterzähler sind getrennt aufgeführt."); Meters(""); Readings(); break;
-            case 8: Module("Vertrag"); break;
+            case 8: Module("Arbeitspreis","Vertrag"); break;
             case 9:
                 var ai = Card(body);
                 Text(ai, "Lokale Nachbearbeitung", 20);

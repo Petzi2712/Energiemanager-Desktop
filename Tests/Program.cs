@@ -37,6 +37,22 @@ try{
         }
         throw new Exception(label);
     }
+    var installed=new Version("0.3.0.0");
+    string manifest=JsonSerializer.Serialize(new{release=new{version="0.4.0",size=3,commit=new string('a',40),sha256=Convert.ToHexString(SHA256.HashData("abc"u8))}});
+    var update=Release.Parse(manifest,installed);
+    Check(update.Url.EndsWith("/SysDatIQ-Setup-0.4.0.msi"),"Update für neuere Version");
+    Check(Release.Parse(manifest,new Version("0.4.0.0"))==null && Release.Parse(manifest,new Version("1.0"))==null,"Keine Neuinstallation oder Rückstufung");
+    Check(Release.Parse("""{"release":null}""",installed)==null,"Leerer Freigabekanal");
+    Reject(()=>Release.Parse(manifest.Replace(new string('a',40),"../main"),installed),"Fremde Paketadresse");
+    Reject(()=>Release.Parse(manifest.Replace("0.4.0","0.4.0.1"),installed),"Ungültige MSI-Version");
+    void Download(string bytes)=>update.CopyVerifiedAsync(new MemoryStream(System.Text.Encoding.ASCII.GetBytes(bytes)),Path.Combine(dir.FullName,bytes),default).GetAwaiter().GetResult();
+    Download("abc");
+    Reject(()=>update.VerifyAsync(new MemoryStream("def"u8.ToArray()),default).GetAwaiter().GetResult(),"Manipulation vor Installation");
+    Check(File.ReadAllText(Path.Combine(dir.FullName,"abc"))=="abc","SHA-256 und Dateigröße");
+    Reject(()=>Download("ab"),"Abgebrochener Download");
+    Reject(()=>Download("abcd"),"Zu großer Download");
+    Reject(()=>Download("abd"),"Geändertes Paket");
+    if(args.Contains("--github"))Console.WriteLine("GitHub erreichbar, neueres Update = "+(Release.CheckAsync(installed).GetAwaiter().GetResult()!=null));
     const string pw="synthetisch-12345";
     byte[] salt=RandomNumberGenerator.GetBytes(16);
     foreach(var value in new[]{pw,"Grüße aus dem Test!"}){
@@ -79,6 +95,21 @@ try{
     Check(Last("Messstelle").Number("verbrauch")==300000,"Zeitumstellung, Faktor und Ausreißer");
     Reject(()=>db.Import(a,m,csv,true),"Doppelimport");
     Reject(()=>db.Import(b,m,csv,true),"Fremde Messstelle");
+    var end=Domain.Time("2026-10-25T02:30+01:00");
+    Analysis Results(int days=30)=>Analysis.Calculate(Rows(),long.Parse(m),end,days);
+    Check(Results().Cost==null && Results().PerDay==7200000,"Fehlender Preis und tatsächliche Dauer bei Zeitumstellung");
+    JsonObject Tariff(string from,string price)=>new(){["messstelle"]=m,["ab"]=from,["tarif"]=price};
+    Reject(()=>db.Save(b,"Arbeitspreis",Tariff("2026-10-01T00:00+02:00","0,25")),"Kundenfremder Tarif");
+    db.Save(a,"Arbeitspreis",Tariff("2026-10-25T02:30+02:00","0,25"));
+    db.Save(a,"Arbeitspreis",Tariff("2026-10-25T02:30+01:00","0,30"));
+    Check(Results().Cost==75000 && Results().Usage==300000,"Preiswechsel am Intervallende");
+    Reject(()=>db.Save(a,"Arbeitspreis",Tariff("2026-10-25T01:30+00:00","0,50")),"Doppelter Preiszeitpunkt");
+    db.Save(a,"Arbeitspreis",Tariff("2026-10-25T02:00+01:00","0,20"));
+    Check(Results().Cost==null && Results().Intervals.Length==1,"Kein erfundener Verbrauch bei Tarifwechsel");
+    db.Save(a,"Ablesung",new(){["messstelle"]=m,["stand"]=50010,["datum"]="2026-10-25T02:00+01:00"});
+    Check(Results().Cost==67500,"Zwischenablesung ermöglicht exakte Kosten");
+    end=end.AddDays(10);
+    Check(Results(7).Usage==null && Results(0).Usage==300000,"Zeitraumfilter und leerer Zeitraum");
     db.Save(a,"Angebot",new(){["name"]="Analyse",["firma"]="Test",["menge"]=2,["satz"]=50,["steuer"]=19,["frist"]="2026-01-01"});
     db.Save(a,"Rechnung",new(){["angebot"]=Last("Angebot").Field("id"),["frist"]="2026-02-01"});
     void Pay(int value)=>db.Save(a,"Zahlung",new(){["rechnung"]=Last("Rechnung").Field("id"),["betrag"]=value,["datum"]="2026-02-01"});

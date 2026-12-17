@@ -46,7 +46,7 @@ sealed partial class MainWindow : Window
     JsonObject[] customers = [], rows = [];
     string user = "";
     StackPanel body = new();
-    readonly Brush ink = ColorBrush("#102D40"), teal = ColorBrush("#006C59"), navy = ColorBrush("#0C2839");
+    readonly Brush ink = ColorBrush("#182C39"), teal = ColorBrush("#00785E"), navy = ColorBrush("#112C34");
     static Brush ColorBrush(string color) => (Brush)new BrushConverter().ConvertFromString(color)!;
     static readonly string[] Pages = ["Übersicht", "Kundenverwaltung", "Erstaufnahme", "Anlagenkataster",
         "Zähleranlagenbaum", "Fuhrpark", "Dateneingang", "Verbrauch und Analyse", "Energiekosten",
@@ -57,7 +57,7 @@ sealed partial class MainWindow : Window
     public MainWindow(Store store)
     {
         db = store;
-        Title = "SysDatIQ Energiemanager · 0.2";
+        Title = "SysDatIQ Energiemanager · 0.3";
         Language = XmlLanguage.GetLanguage("de-DE");
         Width = Math.Min(1300, SystemParameters.WorkArea.Width);
         Height = Math.Min(870, SystemParameters.WorkArea.Height);
@@ -65,15 +65,19 @@ sealed partial class MainWindow : Window
         WindowStartupLocation = WindowStartupLocation.CenterScreen;
         Background = ColorBrush("#F1F5F7");
         Foreground = ink;
-        FontFamily = new[] { "Segoe UI", "DejaVu Sans", "Tahoma" }.Select(name =>
-            Fonts.SystemFontFamilies.FirstOrDefault(f => f.Source == name)).FirstOrDefault(f => f != null) ?? SystemFonts.MessageFontFamily;
-        foreach (var type in new[] { typeof(PasswordBox), typeof(TextBox), typeof(Button), typeof(DatePicker), typeof(ComboBox), typeof(Expander) })
+        FontFamily = new FontFamily(new Uri("pack://application:,,,/"), "./Fonts/#Inter, Segoe UI, DejaVu Sans");
+        Resources.MergedDictionaries.Add(new ResourceDictionary { Source = new Uri("/SysDatIQ;component/Theme.xaml", UriKind.Relative) });
+        foreach(var type in new[]{typeof(PasswordBox),typeof(TextBox),typeof(Button),typeof(ComboBox),typeof(Expander),typeof(CheckBox)})
         {
-            var style = new Style(type);
-            style.Setters.Add(new Setter(Control.FontFamilyProperty, FontFamily));
-            Resources.Add(type, style);
+            var style=new Style(type,TryFindResource(type) as Style);
+            style.Setters.Add(new Setter(Control.FontFamilyProperty,FontFamily));
+            Resources[type]=style;
         }
-        FontSize = 15;
+        FontSize = 14;
+        UseLayoutRounding=true;
+        TextOptions.SetTextFormattingMode(this, TextFormattingMode.Display);
+        TextOptions.SetTextRenderingMode(this,TextRenderingMode.ClearType);
+        SizeChanged+=(_,_)=>Adapt();
         LoginScreen();
     }
 
@@ -94,7 +98,7 @@ sealed partial class MainWindow : Window
         Add(parent, new Border
         {
             Background = Brushes.White,
-            Padding = new Thickness(18),
+            Padding = new Thickness(20), BorderBrush=ColorBrush("#E0E7EA"),BorderThickness=new Thickness(1),
             CornerRadius = new CornerRadius(12),
             Margin = new Thickness(0, 0, 0, 16),
             Child = box
@@ -105,8 +109,8 @@ sealed partial class MainWindow : Window
     {
         var b = Add(panel, new Button
         {
-            Content = title,
-            MinHeight = 40,
+            Content = title, FontSize=13,
+            MinHeight = 42,
             Margin = new Thickness(3),
             BorderThickness = new Thickness(1),
             BorderBrush = primary ? teal : ColorBrush("#C9D8DF"),
@@ -151,13 +155,13 @@ sealed partial class MainWindow : Window
         customer = page = step = historyPage = 0;
         customers = []; rows = []; user = "";
         bool setup = !db.Configured;
-        var center = new StackPanel { Width = 460, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(24) };
-        Background = navy;
-        Text(center, "SysDatIQ   /   Energiemanager", 25, Brushes.White);
-        Text(center, "Energie verstehen. Effizienz gestalten.", 17, ColorBrush("#86E2C7"));
-        var box = Card(center);
-        Text(box, setup ? "Administrator einrichten" : "Willkommen zurück", 23);
-        Text(box, "Benutzername");
+        var center = new StackPanel {Width=438,VerticalAlignment=VerticalAlignment.Center,Margin=new Thickness(30)};
+        Background=canvas;
+        Brand(center);
+        var box=Card(center);
+        Text(box,setup?"Arbeitsplatz einrichten":"Willkommen zurück",24);
+        Text(box,setup?"Lege dein persönliches Administratorkonto an.":"Melde dich an, um deine Kundenakten zu öffnen.",14,muted);
+        Text(box,"Benutzername",13);
         var name = Add(box, new TextBox { Padding = new Thickness(8) });
         Text(box, "Kennwort · mindestens 12 Zeichen");
         var pass = Add(box, new PasswordBox { Padding = new Thickness(8), Margin = new Thickness(0, 0, 0, 12) });
@@ -167,12 +171,13 @@ sealed partial class MainWindow : Window
             if (!setup) try { db.DailyBackup(Path.Combine(Program.Root, "Sicherungen"), pass.Password); }
                 catch { MessageBox.Show(this, "Tagessicherung fehlgeschlagen. Bitte manuell sichern."); }
             pass.Clear();
+            if(!started && !File.Exists(Offline)){started=true;_ = CheckUpdates();}
             Reload();
         }, true).IsDefault = true;
         var recovery = new StackPanel();
         Add(box, new Expander { Header = "Sicherung separat wiederherstellen", Content = recovery, Margin = new Thickness(4, 15, 4, 4) });
         BackupForm(recovery, true);
-        Text(center, "Entwicklungsstand 0.2   ·   Nur Testdaten verwenden", 13, Brushes.White);
+        Text(center,"Lokale Datenbank    /    Version 0.3    /    Testbetrieb",12,muted);
         Content = Scroll(center);
         name.Loaded += (_, _) => name.Focus();
     }
@@ -190,7 +195,7 @@ sealed partial class MainWindow : Window
     }
     void SelectCustomer(long id)
     {
-        customer = id; page = historyPage = 0;
+        customer = id; page = historyPage = 0; meterId=0; duration=30; chartMode=0;
         Reload();
     }
     void Navigate(int index)
@@ -202,54 +207,5 @@ sealed partial class MainWindow : Window
             if (step < 0) step = Interview.Length - 1;
         }
         ShowPage();
-    }
-    void ShowPage()
-    {
-        Background = ColorBrush("#F1F5F7");
-        var shell = new DockPanel();
-        var menu = new StackPanel { Margin = new Thickness(10, 12, 10, 20) };
-        var sidebar = new Border { Width = 256, Background = navy, Child = Scroll(menu) };
-        DockPanel.SetDock(sidebar, Dock.Left); Add(shell, sidebar);
-        Text(menu, "SysDatIQ", 25, Brushes.White);
-        Text(menu, "ENERGIEMANAGER    /    0.2", 12, ColorBrush("#86E2C7"));
-        for (int i = 0; i < Pages.Length; i++)
-        {
-            int index = i;
-            string shortName = i switch
-            {
-                4 => "Zählerbaum",
-                7 => "Analyse",
-                10 => "Maßnahmen",
-                13 => "Aufgaben",
-                14 => "Dokumente",
-                15 => "Protokoll",
-                _ => Pages[i]
-            };
-            var button = ActionButton(menu, $"{i + 1:00}   {shortName}", () => Navigate(index));
-            button.ToolTip = Pages[i];
-            button.HorizontalAlignment = HorizontalAlignment.Stretch;
-            button.HorizontalContentAlignment = HorizontalAlignment.Left;
-            button.FontSize = 14; button.MinHeight = 36;
-            button.Padding = new Thickness(9, 4, 3, 4);
-            button.Background = i == page ? teal : navy;
-            button.Foreground = Brushes.White; button.BorderThickness = new Thickness(0);
-            button.Margin = new Thickness(0, 1, 0, 1);
-        }
-        var top = new WrapPanel { Margin = new Thickness(20, 12, 20, 12) };
-        DockPanel.SetDock(top, Dock.Top); Add(shell, top);
-        ActionButton(top, "☰", () => sidebar.Visibility = sidebar.IsVisible ? Visibility.Collapsed : Visibility.Visible);
-        var selector = Add(top, new ComboBox { Width = 280, MinHeight = 40, Padding = new Thickness(8), Margin = new Thickness(3) });
-        selector.Items.Add("Alle Kunden");
-        foreach (var c in customers) selector.Items.Add(c.Field("name") + " · " + c.Field("nummer"));
-        selector.SelectedIndex = Array.FindIndex(customers, c => Id(c) == customer) + 1;
-        selector.SelectionChanged += (_, _) => Guard(() => SelectCustomer(selector.SelectedIndex > 0 ? Id(customers[selector.SelectedIndex - 1]) : 0));
-        ActionButton(top, "+ Kunde", () => Navigate(1), true);
-        ActionButton(top, "Abmelden", LoginScreen);
-        Text(top, user + "  ·  Testbetrieb", 13);
-        body = new StackPanel { Margin = new Thickness(26, 0, 26, 24) };
-        Add(shell, Scroll(body));
-        Text(body, Pages[page], 29);
-        Content = shell;
-        RenderPage();
     }
 }

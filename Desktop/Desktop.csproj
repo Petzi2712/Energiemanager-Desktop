@@ -7,9 +7,10 @@
     <EnableWindowsTargeting>true</EnableWindowsTargeting>
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
-    <Version>0.2.0</Version>
+    <Version>0.3.0</Version>
     <Product>SysDatIQ Energiemanager</Product>
     <ApplicationManifest>app.manifest</ApplicationManifest>
   </PropertyGroup>
   <ItemGroup><ProjectReference Include="../Core/Core.csproj"/></ItemGroup>
+  <ItemGroup><Resource Include="Fonts/*.ttf"/><None Update="Fonts/LICENSE.txt" CopyToOutputDirectory="PreserveNewest"/></ItemGroup>
 </Project>

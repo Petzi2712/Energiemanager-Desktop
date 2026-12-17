@@ -9,6 +9,7 @@ sealed partial class MainWindow
 {
     static readonly Dictionary<string, string> Labels = new()
     {
+        ["tarif"]="Preis je Einheit (€)",["ab"]="Gültig ab (mit UTC-Versatz)",
         ["nummer"] = "Nummer",
         ["name"] = "Bezeichnung",
         ["adresse"] = "Anschrift",
@@ -86,7 +87,8 @@ sealed partial class MainWindow
         list.Items.Add(new { Text = "Bitte wählen", Value = "" });
         foreach (var r in Of(kind))
             list.Items.Add(new { Text = NameOf(r) + (r.ContainsKey("brutto") ? " · " + r.Field("brutto") + " €" : ""), Value = r.Field("id") });
-        list.SelectedIndex = 0;
+        var chosen=kind=="Messstelle"?Of(kind).ToList().FindIndex(x=>Id(x)==meterId):-1;
+        list.SelectedIndex=chosen>=0?chosen+1:list.Items.Count==2 && kind=="Standort"?1:0;
         return list;
     }
 
@@ -96,6 +98,7 @@ sealed partial class MainWindow
         Text(box, kind + " erfassen", 20);
         string hint = kind switch
         {
+            "Arbeitspreis" => "Preis pro Zählereinheit, z. B. 0,28 für 28 Cent. Gültig bis zum nächsten Preis. Gib am Preiswechsel eine Ablesung ein. Zeitpunkt z. B. 2026-01-01T00:00+01:00.",
             "Anlage" => "Nur elektrische Endverbraucher. Belegter Jahreswert hat Vorrang. Sonst Anzahl × kW × Jahresstunden × Lastanteil. Für unbekannten Bedarf alle Zahlen leer lassen.",
             "Messstelle" => "Faktor laut Messkonzept. Bei direkter Messung 1. Unterzähler benötigen dasselbe Medium und dieselbe Einheit.",
             "Ablesung" => "Stand in der Einheit der Messstelle. Beispiel 2026-01-31T12:00+01:00. In Deutschland im Sommer +02:00.",
@@ -126,6 +129,7 @@ sealed partial class MainWindow
             if (References.TryGetValue(key, out var target))
             {
                 var pick = Reference(cell, target);
+                if(key=="eltern")pick.SelectedIndex=0;
                 fields[key] = () => pick.SelectedValue?.ToString() ?? "";
             }
             else if (key is "beginn" or "ende" or "frist" || (key == "datum" && kind != "Ablesung"))
@@ -142,7 +146,7 @@ sealed partial class MainWindow
             {
                 var input = Add(cell, new TextBox { Padding = new Thickness(7), MinHeight = 38 });
                 if (key == "notiz") { input.AcceptsReturn = true; input.TextWrapping = TextWrapping.Wrap; input.MinHeight = 85; }
-                if (key == "datum") input.Text = DateTimeOffset.Now.ToString("yyyy-MM-dd'T'HH:mmzzz");
+                if (key is "datum" or "ab") input.Text = DateTimeOffset.Now.ToString("yyyy-MM-dd'T'HH:mmzzz");
                 fields[key] = () => input.Text.Trim();
             }
         }
@@ -158,7 +162,8 @@ sealed partial class MainWindow
                 data[key] = value;
             }
             customer = db.Save(customer, kind, data);
-            if (kind == "Kunde") { page = 2; step = 0; }
+            if(kind is "Ablesung" or "Arbeitspreis"){meterId=long.Parse(data.Field("messstelle"));page=0;}
+            if (kind == "Kunde") { page = 2; step = 0; meterId=0; }
             else if (interview)
             {
                 if (kind == "Abschluss") page = 14;

@@ -1,4 +1,4 @@
-# Anforderungsmatrix · 0.2
+# Anforderungsmatrix · 0.3
 
 IDs entsprechen den Startzeilen in [Auftrag](Auftrag.md). Aufzählungen werden einzeln geführt. „Getestet“ bezeichnet den in der [Prüfdokumentation](../README.md) beschriebenen Umfang. „Offen“ umfasst auch noch nicht nachgewiesene Teilkriterien. Windows und lokales Modell fehlen für die blockierten Prüfungen. Keine Abnahme.
 
@@ -54,7 +54,7 @@ EM-0088 | Lokale Datenbank | Getestet
 EM-0089 | Lokale Dokumentenablage | Getestet
 EM-0090 | Automatische Datensicherung | In Umsetzung
 EM-0091 | Wiederherstellungsfunktion | In Umsetzung
-EM-0092 | Sichere Aktualisierungsfunktion | Offen
+EM-0092 | Sichere Aktualisierungsfunktion | In Umsetzung
 EM-0093 | Datenübernahme aus vorherigen Versionen | Offen
 EM-0094 | Trennung von Programmdateien und Kundendaten | Implementiert
 EM-0095 | Unterstützung mehrerer Bildschirmauflösungen | In Umsetzung
@@ -124,7 +124,7 @@ EM-0186 | 04. Anlagenkataster | Offen
 EM-0187 | 05. Zähleranlagenbaum | Offen
 EM-0188 | 06. Fuhrpark | Offen
 EM-0189 | 07. Dateneingang | Offen
-EM-0190 | 08. Verbrauch und Analyse | Offen
+EM-0190 | 08. Verbrauch und Analyse | In Umsetzung
 EM-0191 | 09. Energiekosten | Offen
 EM-0192 | 10. KI-Assistent | In Umsetzung
 EM-0193 | 11. Maßnahmenmanagement | In Umsetzung
@@ -551,7 +551,7 @@ EM-0817 | Vergleich mehrerer Standorte | Offen
 EM-0818 | Vergleich mehrerer Gebäude | Offen
 EM-0819 | Temperaturbereinigung bei geeigneten Daten | Offen
 EM-0820 | Produktionsbereinigung | Offen
-EM-0821 | Darstellung von Datenlücken | Offen
+EM-0821 | Darstellung von Datenlücken | In Umsetzung
 EM-0823 | Berechnete Verteilungen zwischen zwei Ablesungen sind als Schätzungen zu kennzeichnen. | Offen
 EM-0826 | Messwerte, Schätzwerte und Prognosen müssen jederzeit unterscheidbar bleiben. | Offen
 EM-0831 | 14. Excel- und Dateiimport | In Umsetzung
@@ -693,7 +693,7 @@ EM-1048 | 16.4 Neutraler Analyseprompt | Offen
 EM-1050 | Unter Berichte wird ein dynamischer Analyseprompt erzeugt. | Offen
 EM-1052 | Dieser enthält nach Auswahl: | Offen
 EM-1054 | Energieverbrauch | Offen
-EM-1055 | Verbrauchsentwicklung | Offen
+EM-1055 | Verbrauchsentwicklung | In Umsetzung
 EM-1056 | Periodenvergleich | Offen
 EM-1057 | Anlagenstruktur | Offen
 EM-1058 | Auffälligkeiten | Offen
@@ -1267,7 +1267,7 @@ EM-1857 | Die Produktivfreigabe setzt voraus: | Offen
 EM-1859 | Vollständige Kernfunktionen | Offen
 EM-1860 | Funktionsfähiger Windows-Installer | Offen
 EM-1861 | Erfolgreiche Neuinstallation auf einem sauberen Windows-System | Offen
-EM-1862 | Erfolgreiches Update einer bestehenden Installation | Offen
+EM-1862 | Erfolgreiches Update einer bestehenden Installation | In Umsetzung
 EM-1863 | Geprüfte Datenmigration | Offen
 EM-1864 | Geprüfte Datensicherung | Offen
 EM-1865 | Erfolgreiche Wiederherstellung | Offen
