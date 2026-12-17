@@ -38,6 +38,11 @@ try{
         throw new Exception(label);
     }
     const string pw="synthetisch-12345";
+    byte[] salt=RandomNumberGenerator.GetBytes(16);
+    foreach(var value in new[]{pw,"Grüße aus dem Test!"}){
+        var expected=Rfc2898DeriveBytes.Pbkdf2(value,salt,600000,HashAlgorithmName.SHA256,32);
+        Check(CryptographicOperations.FixedTimeEquals(expected,Store.CompatibleKey(value,salt)),"PBKDF2-Kompatibilität");
+    }
     Reject(()=>db.View(1),"Zugriff ohne Anmeldung");
     Reject(()=>db.Login("A","abc",true),"Schwaches Kennwort");
     db.Login("A",pw,true);

@@ -3,7 +3,7 @@ from pathlib import Path
 from zipfile import ZipFile, ZIP_DEFLATED
 
 root = Path(__file__).resolve().parents[1]
-html = (root/'Desktop/index.html').read_text(encoding='utf8')
+html = (root/'Browser/index.html').read_text(encoding='utf8')
 adapter = (root/'Browser/local.js').read_text(encoding='utf8')
 html = html.replace('window.chrome.webview', 'localApp')
 html = html.replace('<script>', '<script>\n'+adapter+'\n',1)

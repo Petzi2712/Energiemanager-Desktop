@@ -1,109 +1,255 @@
-using System.Net.Http;
-using System.IO;
-using System.Windows;
-using Microsoft.Web.WebView2.Wpf;
-using Microsoft.Web.WebView2.Core;
+using Energy;
 using Microsoft.Win32;
+using System.Globalization;
+using System.IO;
 using System.Text.Json;
 using System.Text.Json.Nodes;
-using Energy;
+using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Media;
+using System.Windows.Markup;
+
+namespace SysDatIQ;
 
 static class Program
 {
-    static readonly string Root=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"SysDatIQ");
+    internal static readonly string Root = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "SysDatIQ");
+
     [STAThread]
-    static void Main(){
-        using var mutex=new Mutex(true,"Local\\SysDatIQ-Energy",out bool first);
-        if(!first){ MessageBox.Show("SysDatIQ läuft bereits.");return;}
-        Directory.CreateDirectory(Root);
-        var app=new Application();
-        var web=new WebView2();
-        var window=new Window{Content=web,Title="SysDatIQ Energiemanager · Entwicklung 0.1",Width=1240,Height=820,MinWidth=720,MinHeight=540};
-        using var store=new Store(Path.Combine(Root,"energie.db"));
-        window.Loaded+=async (_,_)=>{
-            try{
-                await web.EnsureCoreWebView2Async(await CoreWebView2Environment.CreateAsync(null,Path.Combine(Root,"Web")));
-                var core=web.CoreWebView2;
-                core.Settings.AreDevToolsEnabled=false;
-                core.Settings.AreDefaultContextMenusEnabled=false;
-                core.NewWindowRequested+=(_,e)=>e.Handled=true;
-                bool started=false,busy=false;
-                core.NavigationStarting+=(_,e)=>{e.Cancel=started;started=true;};
-                core.WebMessageReceived+=async (_,e)=>{
-                    if(busy)return;
-                    busy=true;
-                    try{
-                        var q=JsonNode.Parse(e.WebMessageAsJson)!.AsObject();
-                        var result=await Handle(store,q,core);
-                        core.PostWebMessageAsJson(JsonSerializer.Serialize(result));
-                    }catch(Exception ex){
-                        var error=ex switch{
-                            InvalidDataException=>ex.Message,
-                            System.Security.Cryptography.CryptographicException=>"Kennwort falsch oder Sicherung beschädigt.",
-                            HttpRequestException or TaskCanceledException=>"Lokales Ollama nicht erreichbar. Dienst und Modell prüfen.",
-                            _=>"Vorgang fehlgeschlagen. Angaben, Speicherplatz, Dateinamen und Zugriffsrechte prüfen."
-                        };
-                        core.PostWebMessageAsJson(JsonSerializer.Serialize(new{error}));
-                    }finally{busy=false;}
-                };
-                using var reader=new StreamReader(typeof(Program).Assembly.GetManifestResourceStream("SysDatIQ.index.html")!);
-                core.NavigateToString(reader.ReadToEnd());
-            }catch{MessageBox.Show("Start fehlgeschlagen. Bitte WebView2 Runtime und Installation prüfen.");window.Close();}
-        };
-        app.Run(window);
+    static int Main()
+    {
+        CultureInfo.CurrentCulture = CultureInfo.GetCultureInfo("de-DE");
+        CultureInfo.CurrentUICulture = CultureInfo.CurrentCulture;
+        using var mutex = new Mutex(true, @"Local\SysDatIQ-Energy", out bool first);
+        if (!first) { MessageBox.Show("SysDatIQ läuft bereits."); return 1; }
+        try
+        {
+            Directory.CreateDirectory(Root);
+            using var store = new Store(Path.Combine(Root, "energie.db"));
+            var app = new Application();
+            return app.Run(new MainWindow(store));
+        }
+        catch (Exception ex)
+        {
+            MessageBox.Show("Start fehlgeschlagen. Datenordner und Installation prüfen.\n" + ex.GetType().Name,
+                "SysDatIQ", MessageBoxButton.OK, MessageBoxImage.Error);
+            return 1;
+        }
+    }
+}
+
+sealed partial class MainWindow : Window
+{
+    readonly Store db;
+    long customer;
+    int page, step, historyPage;
+    JsonObject[] customers = [], rows = [];
+    string user = "";
+    StackPanel body = new();
+    readonly Brush ink = ColorBrush("#102D40"), teal = ColorBrush("#006C59"), navy = ColorBrush("#0C2839");
+    static Brush ColorBrush(string color) => (Brush)new BrushConverter().ConvertFromString(color)!;
+    static readonly string[] Pages = ["Übersicht", "Kundenverwaltung", "Erstaufnahme", "Anlagenkataster",
+        "Zähleranlagenbaum", "Fuhrpark", "Dateneingang", "Verbrauch und Analyse", "Energiekosten",
+        "KI-Assistent", "Maßnahmenmanagement", "Berichte", "Kaufmännisch", "Aufgaben und Termine",
+        "Dokumentenverwaltung", "Änderungsprotokoll", "Administration"];
+    static readonly string[] Interview = ["Notiz", "Standort", "Gebäude", "Messstelle", "Anlage", "Abschluss"];
+
+    public MainWindow(Store store)
+    {
+        db = store;
+        Title = "SysDatIQ Energiemanager · 0.2";
+        Language = XmlLanguage.GetLanguage("de-DE");
+        Width = Math.Min(1300, SystemParameters.WorkArea.Width);
+        Height = Math.Min(870, SystemParameters.WorkArea.Height);
+        MinWidth = 740; MinHeight = 520;
+        WindowStartupLocation = WindowStartupLocation.CenterScreen;
+        Background = ColorBrush("#F1F5F7");
+        Foreground = ink;
+        FontFamily = new[] { "Segoe UI", "DejaVu Sans", "Tahoma" }.Select(name =>
+            Fonts.SystemFontFamilies.FirstOrDefault(f => f.Source == name)).FirstOrDefault(f => f != null) ?? SystemFonts.MessageFontFamily;
+        foreach (var type in new[] { typeof(PasswordBox), typeof(TextBox), typeof(Button), typeof(DatePicker), typeof(ComboBox), typeof(Expander) })
+        {
+            var style = new Style(type);
+            style.Setters.Add(new Setter(Control.FontFamilyProperty, FontFamily));
+            Resources.Add(type, style);
+        }
+        FontSize = 15;
+        LoginScreen();
     }
 
-    static async Task<object> Handle(Store db,JsonObject q,CoreWebView2 core){
-        long.TryParse(q.Field("customer"),out var id);
-        var data=q["data"]?.AsObject()??new();
-        var password=data["pass"]?.ToString()??"";
-        switch(q.Field("action")){
-            case "init":db.Logout();return new{configured=db.Configured};
-            case "setup":case "login":db.Login(data.Field("user"),password,q.Field("action")=="setup");
-                if(q.Field("action")=="login"){
-                    try{db.DailyBackup(Path.Combine(Root,"Sicherungen"),password);}
-                    catch{MessageBox.Show("Tägliche Sicherung fehlgeschlagen. Bitte Speicherplatz prüfen und manuell sichern.");}
-                }
-                break;
-            case "view":break;
-            case "save":id=db.Save(id,q.Field("kind"),data);break;
-            case "csv":
-                var csv=new OpenFileDialog{Filter="CSV|*.csv"};
-                if(csv.ShowDialog()==true){
-                    var text=File.ReadAllText(csv.FileName);
-                    int n=db.Import(id,data.Field("messstelle"),text,false);
-                    if(MessageBox.Show($"{n} geprüfte Werte importieren?\n"+string.Join("\n",text.Split('\n').Take(6)),"Importvorschau",MessageBoxButton.YesNo)==MessageBoxResult.Yes)
-                        db.Import(id,data.Field("messstelle"),text,true);
-                }
-                break;
-            case "draft":await db.Draft(id,data.Field("modell"));break;
-            case "attach":
-                var file=new OpenFileDialog{Filter="Belege|*.pdf;*.jpg;*.jpeg;*.png"};
-                if(file.ShowDialog()==true){
-                    Domain.Require(new FileInfo(file.FileName).Length<=20971520,"Maximal 20 MiB.");
-                    db.Save(id,"Dokument",new(){["name"]=file.SafeFileName},File.ReadAllBytes(file.FileName));
-                }
-                break;
-            case "extract":
-                var bytes=db.Document(id,long.Parse(data.Field("id")));
-                var save=new SaveFileDialog{FileName=Path.GetFileName(data.Field("name"))};
-                if(save.ShowDialog()==true){using var output=new FileStream(save.FileName,FileMode.CreateNew);output.Write(bytes);}
-                break;
-            case "print":core.ShowPrintUI();break;
-            case "backup":
-                var backup=new SaveFileDialog{Filter="SysDatIQ|*.backup",FileName=$"Energie-{DateTime.Now:yyyyMMdd-HHmmss}.backup"};
-                if(backup.ShowDialog()==true){db.Backup(backup.FileName,password);MessageBox.Show("Sicherung gespeichert.");}
-                break;
-            case "restore":
-                var source=new OpenFileDialog{Filter="SysDatIQ|*.backup"};
-                var dest=new SaveFileDialog{Filter="SQLite|*.db",FileName="Wiederherstellung.db"};
-                if(source.ShowDialog()==true && dest.ShowDialog()==true){
-                    Store.Restore(source.FileName,dest.FileName,password);
-                    MessageBox.Show("Integrität geprüft. Separate Datenbank erstellt. Der aktive Bestand bleibt unverändert.");
-                }
-                return new{configured=db.Configured};
-            default:throw new InvalidDataException("Unbekannte Aktion.");
+    static T Add<T>(Panel parent, T item) where T : UIElement { parent.Children.Add(item); return item; }
+    TextBlock Text(Panel parent, string value, double size = 15, Brush? color = null) =>
+        Add(parent, new TextBlock
+        {
+            Text = value,
+            FontSize = size,
+            Foreground = color ?? ink,
+            FontWeight = size >= 18 ? FontWeights.SemiBold : FontWeights.Normal,
+            TextWrapping = TextWrapping.Wrap,
+            Margin = new Thickness(4, 5, 4, 7)
+        });
+    static StackPanel Card(Panel parent)
+    {
+        var box = new StackPanel();
+        Add(parent, new Border
+        {
+            Background = Brushes.White,
+            Padding = new Thickness(18),
+            CornerRadius = new CornerRadius(12),
+            Margin = new Thickness(0, 0, 0, 16),
+            Child = box
+        });
+        return box;
+    }
+    Button ActionButton(Panel panel, string title, Action click, bool primary = false)
+    {
+        var b = Add(panel, new Button
+        {
+            Content = title,
+            MinHeight = 40,
+            Margin = new Thickness(3),
+            BorderThickness = new Thickness(1),
+            BorderBrush = primary ? teal : ColorBrush("#C9D8DF"),
+            Padding = new Thickness(14, 7, 14, 7),
+            HorizontalAlignment = HorizontalAlignment.Left,
+            Background = primary ? teal : Brushes.White,
+            Foreground = primary ? Brushes.White : ink,
+            FontWeight = FontWeights.SemiBold
+        });
+        b.Click += (_, _) => Guard(click);
+        return b;
+    }
+    void Guard(Action action)
+    {
+        try { action(); }
+        catch (Exception ex) { Error(ex); }
+    }
+    void Error(Exception ex)
+    {
+        var message = ex switch
+        {
+            InvalidDataException => ex.Message,
+            System.Security.Cryptography.AuthenticationTagMismatchException => "Sicherungskennwort falsch oder Sicherung beschädigt.",
+            System.Security.Cryptography.CryptographicException => "Kryptografievorgang fehlgeschlagen. Windows-Version und Systemprotokoll prüfen.",
+            IOException => "Datei nicht verfügbar. Freien Speicher, Dateinamen und Zugriffsrechte prüfen.",
+            System.Net.Http.HttpRequestException or TaskCanceledException => "Ollama nicht erreichbar. Lokales Modell und Dienst prüfen.",
+            _ => "Vorgang fehlgeschlagen. Angaben und Berechtigungen prüfen. (" + ex.GetType().Name + ")"
+        };
+        MessageBox.Show(this, message, "SysDatIQ", MessageBoxButton.OK, MessageBoxImage.Warning);
+    }
+    static ScrollViewer Scroll(UIElement item) => new()
+    {
+        Content = item,
+        VerticalScrollBarVisibility = ScrollBarVisibility.Auto,
+        HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled
+    };
+
+    void LoginScreen()
+    {
+        body = new StackPanel();
+        db.Logout();
+        customer = page = step = historyPage = 0;
+        customers = []; rows = []; user = "";
+        bool setup = !db.Configured;
+        var center = new StackPanel { Width = 460, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(24) };
+        Background = navy;
+        Text(center, "SysDatIQ   /   Energiemanager", 25, Brushes.White);
+        Text(center, "Energie verstehen. Effizienz gestalten.", 17, ColorBrush("#86E2C7"));
+        var box = Card(center);
+        Text(box, setup ? "Administrator einrichten" : "Willkommen zurück", 23);
+        Text(box, "Benutzername");
+        var name = Add(box, new TextBox { Padding = new Thickness(8) });
+        Text(box, "Kennwort · mindestens 12 Zeichen");
+        var pass = Add(box, new PasswordBox { Padding = new Thickness(8), Margin = new Thickness(0, 0, 0, 12) });
+        ActionButton(box, setup ? "Konto einrichten" : "Anmelden", () =>
+        {
+            db.Login(name.Text.Trim(), pass.Password, setup);
+            if (!setup) try { db.DailyBackup(Path.Combine(Program.Root, "Sicherungen"), pass.Password); }
+                catch { MessageBox.Show(this, "Tagessicherung fehlgeschlagen. Bitte manuell sichern."); }
+            pass.Clear();
+            Reload();
+        }, true).IsDefault = true;
+        var recovery = new StackPanel();
+        Add(box, new Expander { Header = "Sicherung separat wiederherstellen", Content = recovery, Margin = new Thickness(4, 15, 4, 4) });
+        BackupForm(recovery, true);
+        Text(center, "Entwicklungsstand 0.2   ·   Nur Testdaten verwenden", 13, Brushes.White);
+        Content = Scroll(center);
+        name.Loaded += (_, _) => name.Focus();
+    }
+
+    IEnumerable<JsonObject> Of(string kind) => rows.Where(r => r.Field("art") == kind);
+    static long Id(JsonObject r) => long.Parse(r.Field("id"));
+    string NameOf(JsonObject r) => "#" + Id(r) + "  " + (r.Field("name") != "" ? r.Field("name") : r.Field("art"));
+    void Reload()
+    {
+        var data = JsonSerializer.SerializeToNode(db.View(customer))!.AsObject();
+        user = data.Field("user");
+        customers = data["customers"]!.AsArray().Select(x => x!.AsObject()).ToArray();
+        rows = data["rows"]!.AsArray().Select(x => x!.AsObject()).ToArray();
+        ShowPage();
+    }
+    void SelectCustomer(long id)
+    {
+        customer = id; page = historyPage = 0;
+        Reload();
+    }
+    void Navigate(int index)
+    {
+        page = index; historyPage = 0;
+        if (page == 2)
+        {
+            step = Array.FindIndex(Interview, k => !Of(k).Any());
+            if (step < 0) step = Interview.Length - 1;
         }
-        return db.View(id);
+        ShowPage();
+    }
+    void ShowPage()
+    {
+        Background = ColorBrush("#F1F5F7");
+        var shell = new DockPanel();
+        var menu = new StackPanel { Margin = new Thickness(10, 12, 10, 20) };
+        var sidebar = new Border { Width = 256, Background = navy, Child = Scroll(menu) };
+        DockPanel.SetDock(sidebar, Dock.Left); Add(shell, sidebar);
+        Text(menu, "SysDatIQ", 25, Brushes.White);
+        Text(menu, "ENERGIEMANAGER    /    0.2", 12, ColorBrush("#86E2C7"));
+        for (int i = 0; i < Pages.Length; i++)
+        {
+            int index = i;
+            string shortName = i switch
+            {
+                4 => "Zählerbaum",
+                7 => "Analyse",
+                10 => "Maßnahmen",
+                13 => "Aufgaben",
+                14 => "Dokumente",
+                15 => "Protokoll",
+                _ => Pages[i]
+            };
+            var button = ActionButton(menu, $"{i + 1:00}   {shortName}", () => Navigate(index));
+            button.ToolTip = Pages[i];
+            button.HorizontalAlignment = HorizontalAlignment.Stretch;
+            button.HorizontalContentAlignment = HorizontalAlignment.Left;
+            button.FontSize = 14; button.MinHeight = 36;
+            button.Padding = new Thickness(9, 4, 3, 4);
+            button.Background = i == page ? teal : navy;
+            button.Foreground = Brushes.White; button.BorderThickness = new Thickness(0);
+            button.Margin = new Thickness(0, 1, 0, 1);
+        }
+        var top = new WrapPanel { Margin = new Thickness(20, 12, 20, 12) };
+        DockPanel.SetDock(top, Dock.Top); Add(shell, top);
+        ActionButton(top, "☰", () => sidebar.Visibility = sidebar.IsVisible ? Visibility.Collapsed : Visibility.Visible);
+        var selector = Add(top, new ComboBox { Width = 280, MinHeight = 40, Padding = new Thickness(8), Margin = new Thickness(3) });
+        selector.Items.Add("Alle Kunden");
+        foreach (var c in customers) selector.Items.Add(c.Field("name") + " · " + c.Field("nummer"));
+        selector.SelectedIndex = Array.FindIndex(customers, c => Id(c) == customer) + 1;
+        selector.SelectionChanged += (_, _) => Guard(() => SelectCustomer(selector.SelectedIndex > 0 ? Id(customers[selector.SelectedIndex - 1]) : 0));
+        ActionButton(top, "+ Kunde", () => Navigate(1), true);
+        ActionButton(top, "Abmelden", LoginScreen);
+        Text(top, user + "  ·  Testbetrieb", 13);
+        body = new StackPanel { Margin = new Thickness(26, 0, 26, 24) };
+        Add(shell, Scroll(body));
+        Text(body, Pages[page], 29);
+        Content = shell;
+        RenderPage();
     }
 }

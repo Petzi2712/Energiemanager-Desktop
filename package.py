@@ -18,16 +18,15 @@ def sign(path, thumbprint):
     subprocess.run(["signtool", "verify", "/pa", "/all", "/tw", str(path)], check=True)
 
 
-def build(stage, thumbprint):
+def build(stage, thumbprint, msi=False):
     out = stage / "publish"
     subprocess.run(["dotnet", "publish", str(ROOT / "Desktop"), "-c", "Release",
                     "-r", "win-x64", "--self-contained", "true", "-o", str(out)], check=True)
-    if b"SysDatIQ.index.html" not in (out / "SysDatIQ.dll").read_bytes():
-        raise RuntimeError("Eingebettete Oberfläche fehlt.")
-    packages = Path(os.environ.get("NUGET_PACKAGES", Path.home() / ".nuget/packages"))
-    for name in ("LICENSE.txt", "NOTICE.txt"):
-        shutil.copyfile(packages / "microsoft.web.webview2/1.0.4402.50" / name,
-                        out / ("WebView2-" + name))
+    if any(out.rglob("*WebView*")) or b"SysDatIQ.index.html" in (out/"SysDatIQ.dll").read_bytes():
+        raise RuntimeError("Das Windows-Paket darf keine WebView enthalten.")
+    for name in ("SysDatIQ.exe", "SysDatIQ.dll", "Core.dll", "PresentationFramework.dll", "e_sqlite3.dll", "hostfxr.dll"):
+        if not (out/name).is_file():
+            raise RuntimeError("Fehlende Programmdatei: " + name)
     shutil.copyfile(ROOT / "Setup.nsi", stage / "Setup.nsi")
     with (stage / "uninstall.generated.nsh").open("w", encoding="utf-8") as script:
         for path in sorted(out.rglob("*"), reverse=True):
@@ -43,19 +42,25 @@ def build(stage, thumbprint):
             sign(out / name, thumbprint)
         flags = ["-DSIGN_CERT=" + thumbprint, "-DTIMESTAMP_URL=" + TIMESTAMP]
         suffix = ""
-    subprocess.run(["makensis", "-V2", *flags, "Setup.nsi"], cwd=stage, check=True)
-    installer = stage / "SysDatIQ-Setup-0.1.exe"
+    if msi:
+        from installer_msi import create_msi
+        create_msi(out, stage / "SysDatIQ-Setup-0.2.msi")
+    else:
+        subprocess.run(["makensis", "-V2", *flags, "Setup.nsi"], cwd=stage, check=True)
+    ext = "msi" if msi else "exe"
+    installer = stage / f"SysDatIQ-Setup-0.2.{ext}"
     if thumbprint:
         sign(installer, thumbprint)
-    dest = ROOT / f"SysDatIQ-Setup-0.1{suffix}.exe"
+    dest = ROOT / f"SysDatIQ-Setup-0.2{suffix}.{ext}"
     digest = hashlib.sha256(installer.read_bytes()).hexdigest()
     installer.replace(dest)
-    dest.with_suffix(".exe.sha256").write_text(f"{digest}  {dest.name}\n", encoding="ascii")
+    dest.with_suffix("."+ext+".sha256").write_text(f"{digest}  {dest.name}\n", encoding="ascii")
     print(dest.name, digest)
 
 
 def main():
     parser = argparse.ArgumentParser()
+    parser.add_argument("--msi", action="store_true", help="Windows Installer mit wixl erstellen")
     mode = parser.add_mutually_exclusive_group(required=True)
     mode.add_argument("--unsigned-test", action="store_true", help="Nur für interne Tests")
     mode.add_argument("--sign-cert", help="Fingerabdruck des Windows-Code-Signing-Zertifikats")
@@ -66,7 +71,7 @@ def main():
         if os.name != "nt" or not shutil.which("signtool"):
             parser.error("Windows mit SignTool aus dem Windows SDK erforderlich.")
     with tempfile.TemporaryDirectory(dir=ROOT, prefix=".package-") as folder:
-        build(Path(folder), args.sign_cert)
+        build(Path(folder), args.sign_cert, args.msi)
 
 
 if __name__ == "__main__":

@@ -11,3 +11,6 @@ uninstall.generated.nsh
 *.pfx
 *.p12
 Browser/dist/
+*.msi
+*.msi.sha256
+__pycache__/

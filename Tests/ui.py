@@ -32,7 +32,7 @@ with sync_playwright() as pw, tempfile.TemporaryDirectory() as tmp, (nullcontext
           addEventListener:(type,f)=>window.result=f,
           postMessage:async q=>window.result({data:await window.request(q)})}""")
         p.set_default_timeout(4000)
-        p.set_content(Path('Desktop/index.html').read_text())
+        p.set_content(Path('Browser/index.html').read_text())
     def wait():
         p.locator("#app:not([inert])").wait_for(state="attached")
         assert not errors,errors

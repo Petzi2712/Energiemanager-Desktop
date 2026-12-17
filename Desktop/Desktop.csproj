@@ -1,4 +1,15 @@
 <Project Sdk="Microsoft.NET.Sdk">
-<PropertyGroup><OutputType>WinExe</OutputType><AssemblyName>SysDatIQ</AssemblyName><TargetFramework>net10.0-windows</TargetFramework><UseWPF>true</UseWPF><EnableWindowsTargeting>true</EnableWindowsTargeting><ImplicitUsings>enable</ImplicitUsings><Version>0.1.0</Version></PropertyGroup>
-<ItemGroup><PackageReference Include="Microsoft.Web.WebView2" Version="1.0.4402.50"/><ProjectReference Include="../Core/Core.csproj"/><EmbeddedResource Include="index.html" LogicalName="SysDatIQ.index.html"/></ItemGroup>
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <AssemblyName>SysDatIQ</AssemblyName>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <UseWPF>true</UseWPF>
+    <EnableWindowsTargeting>true</EnableWindowsTargeting>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <Version>0.2.0</Version>
+    <Product>SysDatIQ Energiemanager</Product>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+  </PropertyGroup>
+  <ItemGroup><ProjectReference Include="../Core/Core.csproj"/></ItemGroup>
 </Project>

@@ -1,4 +1,4 @@
-# Anforderungsmatrix · 0.1
+# Anforderungsmatrix · 0.2
 
 IDs entsprechen den Startzeilen in [Auftrag](Auftrag.md). Aufzählungen werden einzeln geführt. „Getestet“ bezeichnet den in der [Prüfdokumentation](../README.md) beschriebenen Umfang. „Offen“ umfasst auch noch nicht nachgewiesene Teilkriterien. Windows und lokales Modell fehlen für die blockierten Prüfungen. Keine Abnahme.
 
@@ -65,7 +65,7 @@ EM-0099 | Vorbereitete Mehrbenutzerfähigkeit | Offen
 EM-0101 | Die Anwendung soll auch während eines Kundentermins ohne Internetzugang vollständig zur Datenerfassung verwendbar sein. | Offen
 EM-0104 | Für die technische Umsetzung wird folgende Architektur bevorzugt: | Offen
 EM-0106 | C# mit einer unterstützten .NET-LTS-Version | Offen
-EM-0107 | Windows-Desktopoberfläche mit WPF oder WebView2 | Offen
+EM-0107 | Windows-Desktopoberfläche mit WPF oder WebView2 | Getestet
 EM-0108 | Wiederverwendung geeigneter React- und TypeScript-Komponenten aus Version 0.8 | Offen
 EM-0110 | SQLite für den lokalen Einzelplatzbetrieb | Offen
 EM-0111 | Abstraktion der Datenhaltung für spätere Serverdatenbanken | Offen

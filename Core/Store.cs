@@ -36,7 +36,28 @@ public sealed partial class Store : IDisposable
     }
     public void Logout() => user=null;
     public void Dispose()=>db.Dispose();
-    static byte[] Key(string password,byte[] salt)=>Rfc2898DeriveBytes.Pbkdf2(password,salt,600000,HashAlgorithmName.SHA256,32);
+    const int Iterations = 600000;
+    static byte[] Key(string password,byte[] salt)
+    {
+        try
+        {
+            return Rfc2898DeriveBytes.Pbkdf2(password,salt,Iterations,HashAlgorithmName.SHA256,32);
+        }
+        catch(CryptographicException) when(OperatingSystem.IsWindows())
+        {
+            return CompatibleKey(password,salt);
+        }
+    }
+
+    // One fixed-length PBKDF2 result with explicit parameters for runtimes
+    // missing the native Windows PBKDF2 pseudo-handle (Wine 10).
+    internal static byte[] CompatibleKey(string password,byte[] salt)
+    {
+#pragma warning disable SYSLIB0060
+        using var pbkdf = new Rfc2898DeriveBytes(password,salt,Iterations,HashAlgorithmName.SHA256);
+#pragma warning restore SYSLIB0060
+        return pbkdf.GetBytes(32);
+    }
     void Authorize()=>Require(user!=null,"Bitte anmelden.");
     public void Login(string name,string password,bool setup)
     {
@@ -91,6 +112,7 @@ public sealed partial class Store : IDisposable
         return new{user,customers,customer,rows};
     }
 
+    public static IEnumerable<string> Keys(string kind) => Fields[kind].Split(' ');
     static readonly Dictionary<string,string> Fields=new(){
         ["Kunde"]="nummer name branche adresse kontakt telefon email",
         ["Standort"]="name adresse", ["Gebäude"]="name standort",

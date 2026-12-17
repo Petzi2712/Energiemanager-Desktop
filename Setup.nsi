@@ -1,21 +1,21 @@
 Unicode true
 RequestExecutionLevel user
 !ifdef SIGN_CERT
- Name "SysDatIQ Energiemanager 0.1 (Entwicklung)"
+ Name "SysDatIQ Energiemanager 0.2 (Entwicklung)"
  !uninstfinalize 'signtool sign /sha1 ${SIGN_CERT} /fd SHA256 /tr ${TIMESTAMP_URL} /td SHA256 "%1"' = 0
  !uninstfinalize 'signtool verify /pa /all /tw "%1"' = 0
 !else
  !ifndef UNSIGNED_TEST
   !error "Bitte package.py mit explizitem Signaturmodus verwenden."
  !endif
- Name "SysDatIQ Energiemanager 0.1 (Testversion, unsigniert)"
+ Name "SysDatIQ Energiemanager 0.2 (Testversion, unsigniert)"
 !endif
-VIProductVersion "0.1.0.0"
+VIProductVersion "0.2.0.0"
 VIAddVersionKey "ProductName" "SysDatIQ Energiemanager"
-VIAddVersionKey "FileDescription" "SysDatIQ Energiemanager 0.1 – Entwicklungsfassung"
-VIAddVersionKey "FileVersion" "0.1.0.0"
+VIAddVersionKey "FileDescription" "SysDatIQ Energiemanager 0.2 – Entwicklungsfassung"
+VIAddVersionKey "FileVersion" "0.2.0.0"
 VIAddVersionKey "LegalCopyright" "SysDatIQ"
-OutFile "SysDatIQ-Setup-0.1.exe"
+OutFile "SysDatIQ-Setup-0.2.exe"
 InstallDir "$LOCALAPPDATA\Programs\SysDatIQ"
 SetCompressor zlib
 !include "MUI2.nsh"
@@ -30,7 +30,7 @@ Section
  File /r /x *.pdb "publish\*"
  WriteUninstaller "$INSTDIR\Entfernen.exe"
  CreateShortcut "$DESKTOP\SysDatIQ Energiemanager.lnk" "$INSTDIR\SysDatIQ.exe"
- WriteRegStr HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\SysDatIQ" "DisplayName" "SysDatIQ Energiemanager 0.1"
+ WriteRegStr HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\SysDatIQ" "DisplayName" "SysDatIQ Energiemanager 0.2"
  WriteRegStr HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\SysDatIQ" "UninstallString" '"$INSTDIR\Entfernen.exe"'
 SectionEnd
 Section "Uninstall"
