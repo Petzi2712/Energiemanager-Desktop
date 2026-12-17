@@ -1,0 +1,233 @@
+<!doctype html>
+<html lang="de">
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; form-action 'none';base-uri 'none'">
+<title>SysDatIQ Energiemanager</title>
+<style>
+*{box-sizing:border-box}
+:root{--bg:#f3f6f8;--card:white;--fg:#102e3e;--muted:#516875;--line:#d6e0e5;--accent:#006951;--soft:#ddf6ee}
+.dark{color-scheme:dark;--bg:#0e1e28;--card:#182e39;--fg:#ecf6fb;--muted:#acc3d0;--line:#345260;--accent:#7be4c6;--soft:#154d45}
+body{margin:0;background:var(--bg);color:var(--fg);font:15px/1.5 "Segoe UI",sans-serif}
+button,input,textarea,select{font:inherit;color:inherit;border:1px solid var(--line);border-radius:8px;background:var(--card);padding:9px 13px;min-height:44px;min-width:0}
+input,select,textarea{width:100%;margin-top:5px}
+button{cursor:pointer;font-weight:600}
+button:hover{border-color:var(--accent);background:var(--soft);color:var(--accent)}
+button.primary{background:#00745b;color:white;border:0;padding-inline:22px}
+.primary:hover{background:#005d48}
+:focus-visible{outline:3px solid #ef9b27;outline-offset:2px}
+aside,.hero{background:#0b2838;color:#f1fcff}
+aside{position:fixed;inset:0 auto 0 0;width:254px;padding:20px 14px;overflow:auto}
+aside button{display:flex;width:100%;background:none;color:#ccdce2;border:0;text-align:left;align-items:center;font-size:14px;gap:12px}
+aside button.on,aside button:hover{background:#174554;color:white}
+aside button.on{box-shadow:inset 3px 0 #49dab2}
+i{font-style:normal;font-size:12px;color:#75d8bc;letter-spacing:1px}
+.brand{font-size:23px;font-weight:700;letter-spacing:-.7px;display:flex;align-items:center;gap:12px}
+.brand svg{height:39px;width:39px}
+aside .brand{margin:0 10px 24px}
+aside small{display:block;color:#a6c1cb;font-size:12px;letter-spacing:.3px;font-weight:400}
+aside hr{border:0;border-top:1px solid #305263}
+header,main{margin-left:254px;padding:18px 4vw}
+header{background:var(--card);border-bottom:1px solid var(--line);position:sticky;top:0;z-index:2;display:flex;align-items:center;gap:12px;padding-block:12px}
+header select{max-width:380px;margin:0 auto 0 0}
+.fold aside{width:0;padding:0}
+.fold header,.fold main{margin:0}
+main{max-width:1500px;padding-bottom:60px}
+h1,h2,h3,p{margin:0 0 14px}
+h1{font-size:clamp(25px,3vw,34px);letter-spacing:-1px}
+h2{font-size:20px;letter-spacing:-.4px}
+h3{font-size:16px}
+p,small,summary{color:var(--muted)}
+summary{cursor:pointer;padding:9px 0}
+section,article{background:var(--card);border:1px solid var(--line);padding:24px;border-radius:15px;margin-top:18px;overflow-wrap:anywhere}
+article{margin:0;padding:18px}
+.grid,form{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(260px,100%),1fr));gap:16px;align-items:end}
+.grid{align-items:stretch;margin:15px 0}
+label{font-weight:500;min-width:0}
+.row{display:flex;flex-wrap:wrap;gap:12px;align-items:center;margin-top:12px}
+form .row,form p,.wide{grid-column:1/-1}
+.tag{color:var(--accent);font-weight:700;font-size:12px;letter-spacing:1.6px;text-transform:uppercase;display:block;margin:14px 0 5px}
+strong{font-size:28px;display:block}
+dl{margin:0;display:grid;grid-template-columns: minmax(100px,32%) 1fr;gap:5px}
+dt{color:var(--muted)}dd{margin:0;white-space:pre-wrap;min-width:0}
+.login{margin:9vh auto;display:grid;grid-template-columns:1fr 1fr;max-width:min(920px,94%);border-radius:22px;overflow:hidden;background:var(--card);box-shadow:0 18px 80px #102e3e19}
+.login>div{padding:clamp(25px,4vw,60px)}
+.login form{display:flex;flex-direction:column;align-items:stretch}
+.hero{background:radial-gradient(ellipse at 100% 100%,#106451,transparent 65%),#0b2838;display:flex;flex-direction:column;justify-content:space-between;gap:50px}
+.hero h1{line-height:1.18;font-size:clamp(27px,3.3vw,46px)}
+.hero span{color:#7ee9bc}
+.hero small{color:#c6e8df}
+#msg:not(:empty){position:fixed;bottom:22px;left:50%;transform:translateX(-50%);z-index:4;padding:15px 26px;background:#822d18;color:white;border-radius:10px;box-shadow:0 3px 20px #0003}
+progress{accent-color:#008568;width:100%}
+.ring{height:155px;aspect-ratio:1;border-radius:50%;mask:radial-gradient(transparent 46%,black 47%);margin:auto}
+@media(max-width:940px){aside{width:215px;padding-inline:7px}header,main{margin-left:215px;padding-inline:18px}header span{display:none}}
+@media print{aside,header,button,form,#msg,.noPrint{display:none!important}main{margin:0;padding:0}section,article{break-inside:avoid}body{--card:white!important;--fg:black!important;--muted:#333!important;--bg:white!important}}
+</style>
+<body><div id="app"></div><div role="alert" id="msg" onclick="this.textContent=''"></div>
+<script>
+const app=document.querySelector('#app'),msg=document.querySelector('#msg')
+const brand='<div class="brand"><svg viewBox="0 0 40 40"><rect width="40" height="40" rx="11" fill="#77ebbe"/><path d="M24 5 10 23H20L16 35 31 16H21Z" fill="#0b2838"/></svg><div>SysDatIQ<small>Energiemanager</small></div></div>'
+const pages=['Übersicht','Kundenverwaltung','Erstaufnahme','Anlagenkataster','Zähleranlagenbaum','Fuhrpark','Dateneingang','Verbrauch und Analyse','Energiekosten','KI-Assistent','Maßnahmenmanagement','Berichte','Kaufmännisch','Aufgaben und Termine','Dokumentenverwaltung','Änderungsprotokoll','Administration']
+const esc=x=>String(x??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;').replaceAll("'",'&#39;')
+const num=x=>Number(String(x).replace(',','.'))
+const fmt=x=>x==null?'Unbekannt':num(x).toLocaleString('de-DE',{maximumFractionDigits:5})
+let state={},page=0,step=0,busy=false,next=null,printable='',historyPage=0
+const all=k=>(state.rows||[]).filter(r=>r.art===k)
+const byId=id=>state.rows.find(r=>r.id==id)
+const btn=(label,action,primary=false)=>'<button type="button" class="'+(primary?'primary':'')+'" onclick="'+action+'">'+esc(label)+'</button>'
+const go=(p,name)=>btn(name||pages[p],'navigate('+p+')')
+function navigate(p){if(p===2)step=resumeStep();page=p;printable='';historyPage=0;render();scrollTo(0,0)}
+function send(action,data={},kind='',customer=state.customer||0,after=null){
+ if(busy)return
+ busy=true;next=after;msg.textContent='Bitte warten …';app.inert=true
+ window.chrome.webview.postMessage({action,data,kind,customer})
+}
+window.chrome.webview.addEventListener('message',({data})=>{
+ busy=false;app.inert=false
+ if(data.error){msg.textContent=data.error;return}
+ msg.textContent='';state=data
+ if(next)next()
+ render()
+})
+function openCustomer(id,p=0){send('view',{},'',Number(id),()=>{step=resumeStep();navigate(p)})}
+function submitForm(e){
+ e.preventDefault()
+ const form=e.target,k=form.dataset.kind,a=form.dataset.action
+ const data=Object.fromEntries(new FormData(form))
+ if(data.datum && k==='Ablesung') data.datum+=data.versatz
+ send(a,data,k,state.customer||0,()=>{
+ if(k==='Kunde'){page=2;step=0;printable=''}
+ else if(page===2&&k==='Abschluss')page=14
+ else if(page===2&&a==='save')step++
+ if(k==='Bericht')printable=report(state.rows.at(-1))
+ if(k==='Rechnung'||k==='Angebot')printable=bill(state.rows.at(-1))
+ })
+}
+document.addEventListener('submit',submitForm)
+const labels={name:'Bezeichnung',nummer:'Nummer',branche:'Branche',adresse:'Anschrift',kontakt:'Ansprechperson',telefon:'Telefon',email:'E-Mail',standort:'Standort',gebäude:'Gebäude',kategorie:'Kategorie',anzahl:'Anzahl',kW:'Aufnahmeleistung je Stück (kW)',stunden:'Betriebsstunden pro Jahr',last:'Lastfaktor (%)',direkt:'Belegter Jahresverbrauch (kWh)',energie:'Jahresbedarf (kWh)',medium:'Medium',einheit:'Einheit',gerät:'Gerätenummer',faktor:'Wandlerfaktor',eltern:'Übergeordnete Messstelle',messstelle:'Messstelle',stand:'Stand',datum:'Datum',versatz:'UTC-Versatz (±hh:mm)',notiz:'Notiz',frist:'Frist',wer:'Zuständig',modell:'Modell',antrieb:'Antrieb',km:'Kilometerstand',beginn:'Beginn',ende:'Ende',preis:'Arbeitspreis (€/kWh)',anlage:'Anlage',prozent:'Einsparung (%)',investition:'Investition (€)',förderung:'Förderung (€)',mehrkosten:'Zusatzkosten (€/Jahr)',jahre:'Laufzeit (Jahre)',zins:'Kalkulationszins (%)',menge:'Menge',satz:'Einzelpreis netto (€)',steuer:'Umsatzsteuer (%)',firma:'Eigene Firma und Anschrift',angebot:'Angebot',rechnung:'Rechnung',betrag:'Betrag (€)',basis:'Ausgangswert (kWh)',ziel:'Ziel (kWh)',ersparnis:'Einsparung (kWh/Jahr)',netto:'Netto (€)',brutto:'Brutto (€)',kapitaleinsatz:'Nettoinvestition (€)',amortisation:'Amortisation (Jahre)',kapitalwert:'Kapitalwert (€)',offen:'Offen (€)',zeit:'Erfasst',benutzer:'Benutzer',von:'Von',bis:'Bis',verbrauch:'Verbrauch',quelle:'Quelle',art:'Vorgang',user:'Benutzername',pass:'Kennwort',entscheidung:'Entscheidung',entwurf:'KI-Entwurf'}
+const refs={standort:'Standort',gebäude:'Gebäude',eltern:'Messstelle',messstelle:'Messstelle',anlage:'Anlage',angebot:'Angebot',rechnung:'Rechnung',entwurf:'KI-Entwurf'}
+function field(spec){
+ let [key,type='text',label]=spec.split('|'),required=key.endsWith('*')
+ key=key.replace('*','')
+ let attr=' name="'+key+'" '+(required?'required':'')
+ let input='<input type="'+type+'" '+attr+' autocomplete="off">'
+ if(type==='password')input='<input type="password" '+attr+' minlength="12" autocomplete="off">'
+ if(type==='area')input='<textarea rows="3" '+attr+'></textarea>'
+ if(refs[key])input='<select '+attr+'><option value="">'+(required?'Bitte wählen':'Ohne Zuordnung')+'</option>'+all(refs[key]).map(r=>'<option value="'+r.id+'">#'+r.id+' · '+esc(r.name||r.brutto+' €')+'</option>').join('')+'</select>'
+ if(type.startsWith('/'))input='<select '+attr+'>'+type.slice(1).split('/').map(x=>'<option>'+x+'</option>').join('')+'</select>'
+ return '<label>'+(label||labels[key]||key)+(required?' *':'')+input+'</label>'
+}
+function form(kind,spec,label='Speichern',action='save',hint=''){
+ return '<form data-kind="'+kind+'" data-action="'+action+'">'+(hint?'<p>'+hint+'</p>':'')+spec.split(';').map(field).join('')+'<div class="row"><button class="primary">'+label+'</button><small>* Pflichtfeld</small></div></form>'
+}
+function login(){
+ const start=!state.configured
+ return '<div class="login"><div class="hero">'+brand+'<h1>Energie verstehen.<br><span>Effizienz gestalten.</span></h1><small>Lokaler Arbeitsplatz · Entwicklung 0.1<br>Nur für synthetische Testdaten</small></div><div><span class="tag">Administration</span><h2>'+(start?'Administrator einrichten':'Willkommen zurück')+'</h2>'+form('','user*;pass*|password',start?'Konto einrichten':'Anmelden',start?'setup':'login',start?'Wähle ein persönliches Kennwort mit mindestens 12 Zeichen.':'')+'<details><summary>Sicherung wiederherstellen</summary>'+form('','pass*|password|Sicherungskennwort','Dateien auswählen','restore','Erstellt eine separate Kopie. Wähle einen neuen Dateinamen.')+'</details></div></div>'
+}
+function details(r,omit=[]){
+ return '<dl>'+Object.entries(r).filter(([k,v])=>v!==''&&!['id','art',...omit].includes(k)).map(([k,v])=>'<dt>'+esc(labels[k]||k)+'</dt><dd>'+esc(k==='zeit'?new Date(v).toLocaleString('de-DE'):v==null?'Unbekannt':typeof v==='number'?fmt(v):v)+'</dd>').join('')+'</dl>'
+}
+function list(k,items=all(k),actions=()=>'',omit=[]){
+ return items.length?'<div class="grid">'+items.map(r=>'<article><h3>#'+r.id+' · '+esc(r.name||r.art)+'</h3>'+details(r,['name',...omit])+actions(r)+'</article>').join('')+'</div>':'<p>Noch keine Einträge.</p>'
+}
+function panel(title,body){return '<section><h2>'+esc(title)+'</h2>'+body+'</section>'}
+function stats(items){return '<div class="grid">'+items.map(([a,b])=>'<article><small>'+a+'</small><strong>'+esc(b)+'</strong></article>').join('')+'</div>'}
+const forms={
+ Kunde:'nummer*|text|Kundennummer;name*|text|Firmenname;branche;adresse;kontakt;telefon;email|email',
+ Standort:'name*;adresse',Gebäude:'standort*;name*',
+ Anlage:'standort*;gebäude;name*;kategorie*;anzahl;kW;stunden;last;direkt',
+ Messstelle:'standort*;name*;gerät*;medium*;einheit*;faktor*;eltern',
+ Ablesung:'messstelle*;datum*|datetime-local|Ablesezeit;versatz*;stand*',
+ Notiz:'notiz*|area|Gesprächsnotiz',Abschluss:'notiz|area|Offene Fragen, fehlende Unterlagen und nächster Termin',
+ Fahrzeug:'name*|text|Kennzeichen;modell;antrieb;km',
+ Vertrag:'name*|text|Versorger;nummer;beginn|date;ende|date;preis',
+ Maßnahme:'anlage*;name*;prozent*;preis*;investition*;förderung*;mehrkosten*;jahre*;zins*;notiz|area|Empfehlung',
+ Aufgabe:'name*;wer;frist*|date',
+ Angebot:'firma*;name*|text|Leistung;menge*;satz*;steuer*;frist*|date|Gültig bis',
+ Rechnung:'angebot*;frist*|date|Fällig am',Zahlung:'rechnung*;betrag*;datum*|date'
+}
+const hints={Anlage:'Elektrischer Endverbraucher. Leistung laut Typenschild in kW × Anzahl × Jahresstunden × Lastanteil. Ein belegter Jahreswert hat Vorrang. Für unbekannten Bedarf alle Zahlen leer lassen.',Messstelle:'Faktor laut Messkonzept, bei direkter Messung 1. Unterzähler benötigen das gleiche Medium und die gleiche Einheit.',Ablesung:'Stand in der Einheit der Messstelle. UTC-Versatz in Deutschland im Winter +01:00, im Sommer +02:00.',Maßnahme:'Einzelszenario mit konstantem Preis und jährlichen Zusatzkosten. Bei fehlender Förderung 0 angeben. Szenarien werden nicht addiert.'}
+function add(k){return panel(k+' erfassen',form(k,forms[k],'Speichern','save',hints[k]))}
+function moduleView(...types){return types.map(k=>add(k)+list(k)).join('')}
+function resumeStep(){
+ const missing=['Notiz','Standort','Gebäude','Messstelle','Anlage'].findIndex(k=>!all(k).length)
+ return missing<0?5:missing
+}
+function intake(){
+ const steps=['Notiz','Standort','Gebäude','Messstelle','Anlage','Abschluss'],k=steps[step]
+ const minutes=Math.floor((Date.now()-Date.parse(all('Kunde')[0].zeit))/60000)
+ return panel('Schritt '+(step+1)+' von 6 · '+k,'<progress max="6" value="'+(step+1)+'"></progress><p>Seit Kundenanlage '+minutes+' Minuten · Restbudget '+Math.max(0,240-minutes)+' Minuten '+(minutes>=210?'· Abschluss empfohlen':'')+'</p><div class="row">'+steps.map((s,i)=>btn((all(s).length?'✓ ':'')+s,'step='+i+';render()',i===step)).join('')+'</div>')+
+ panel(k,form(k,forms[k],step===5?'Aufnahme abschließen':'Speichern und weiter','save',hints[k])+'<div class="row">'+(step?btn('Zurück','step--;render()'):'')+(step<5?btn('Später ergänzen','step++;render()'):'')+btn('Dokument hinzufügen',"send('attach')")+go(0,'Pausieren')+'</div>')+list(k)
+}
+function balance(assets){
+ const known=assets.filter(r=>r.energie!=null).sort((a,b)=>b.energie-a.energie)
+ const sum=known.reduce((s,a)=>s+a.energie,0)
+ let angle=0
+ const segments=known.map((a,i)=>{
+ let start=angle;angle+=sum?a.energie/sum*360:0
+ return 'hsl('+(162+i*61)%360+' 55% 43%) '+start+'deg '+angle+'deg'
+ })
+ return panel('Theoretischer Strombedarf',stats([['Jahresbedarf der erfassten Werte',known.length?fmt(sum)+' kWh':'Unbekannt'],['Ohne Verbrauchsdaten',assets.length-known.length]])+
+ '<div class="grid">'+(sum?'<div class="ring" style="background:conic-gradient('+segments.join(',')+')" role="img" aria-label="Anteile am Jahresbedarf"></div>':'')+'<div>'+known.map((a,i)=>'<p><b style="color:hsl('+(162+i*61)%360+' 55% 43%)">●</b> '+esc(a.name)+' · '+fmt(a.energie)+' kWh</p>').join('')+'</div></div>')
+}
+function report(r){
+ const rows=state.rows.filter(x=>x.id<=Number(r.stand))
+ const of=k=>rows.filter(x=>x.art===k)
+ return '<span class="tag">SysDatIQ · Energiebericht #'+r.id+' · '+new Date(r.zeit).toLocaleDateString('de-DE')+'</span><h1>'+esc(of('Kunde')[0].name)+'</h1><p>'+esc(r.notiz)+'</p>'+balance(of('Anlage'))+
+ ['Standort','Gebäude','Anlage','Messstelle','Ablesung','Maßnahme'].map(k=>of(k).length?panel(k,list(k,of(k),()=>'',k==='Messstelle'?['stand','von','bis','verbrauch']:[])):'').join('')+
+ '<p>Grundlage sind die bis Vorgang #'+r.stand+' erfassten Daten. Jahresenergie = Stückzahl × kW × Jahresstunden × Lastfaktor oder dokumentierter Jahreswert. Maßnahmen sind getrennte Szenarien bei konstantem Preis. Netto entspricht der jährlichen Kostenersparnis nach laufenden Zusatzkosten.</p>'
+}
+function bill(r){
+ const a=r.art==='Rechnung'?byId(r.angebot):r,c=all('Kunde')[0]
+ return '<span class="tag">Testbeleg · nicht zur Abrechnung</span><h1>'+r.art+' #'+r.id+'</h1><p>'+esc(a.firma)+' · '+new Date(r.zeit).toLocaleDateString('de-DE')+'</p>'+panel('Empfänger',esc(c.name)+' · '+esc(c.adresse))+panel(a.name,details(a,['firma','name','zeit','benutzer','frist'])+'<p>Steuerbetrag '+fmt(a.brutto-a.netto)+' €</p>')+panel(r.art==='Rechnung'?'Zahlungsziel':'Gültig bis',esc(r.frist))
+}
+function showDoc(id){
+ let r=byId(id);printable=r.art==='Bericht'?report(r):bill(r);render();scrollTo(0,0)
+}
+function documentButton(r){return btn('Anzeigen und drucken','showDoc('+r.id+')')}
+function download(id){send('extract',{id,name:byId(id).name})}
+function openTasks(){return all('Aufgabe').filter(t=>!all('Erledigt').some(x=>x.aufgabe==t.id))}
+function customers(){
+ return '<div class="grid">'+state.customers.map(c=>'<article><small>'+esc(c.nummer)+' · '+(c.fertig?'Aufgenommen':'Aufnahme offen')+'</small><h3>'+esc(c.name)+'</h3>'+btn('Akte öffnen','openCustomer('+c.id+')')+'</article>').join('')+'</div>'
+}
+function content(){
+ if(printable)return printable+'<div class="row noPrint">'+btn('Zurück','navigate(page)')+btn('Drucken / PDF',"send('print')",true)+'</div>'
+ if(page===1)return add('Kunde')+customers()
+ if(page===16)return panel('Verschlüsselte Datensicherung',form('','pass*|password|Neues Sicherungskennwort','Sicherung erstellen','backup','Mindestens 12 Zeichen. Kennwort getrennt aufbewahren. Wiederherstellung am Anmeldebildschirm. Zusätzlich verschlüsselt die erste Anmeldung des Tages eine lokale Kopie mit dem Anmeldekennwort.'))+panel('Arbeitsplatz','Version 0.1 · Lokale Entwicklungsfassung. Ausschließlich synthetische Daten verwenden. '+btn('Abmelden','logout()'))
+ if(!state.customer)return stats([['Kunden',state.customers.length],['Offene Erstaufnahmen',state.customers.filter(c=>!c.fertig).length]])+panel('Kundenakten',go(1,'+ Kunden anlegen')+customers())
+ switch(page){
+ case 0:return stats([['Anlagen',all('Anlage').length],['Messstellen',all('Messstelle').length],['Offene Aufgaben',openTasks().length]])+panel('Nächste Schritte','<div class="row">'+go(2,all('Abschluss').length?'Aufnahme ergänzen':'Erstaufnahme fortsetzen')+go(6)+go(10)+'</div>')+balance(all('Anlage'))+list('Kunde')+list('Notiz')+list('Abschluss')
+ case 2:return intake()
+ case 3:return moduleView('Standort','Gebäude','Anlage')
+ case 4:return add('Messstelle')+meterTree('')
+ case 5:return moduleView('Fahrzeug')
+ case 6:return add('Ablesung')+panel('CSV importieren',form('','messstelle*','Datei prüfen','csv','UTF-8 · Messstelle;Zeitpunkt;Stand<br>Beispiel mit interner ID 7: 7;2026-01-01T10:00+01:00;102,5'))+readings()
+ case 7:return balance(all('Anlage'))+panel('Gemessener Verbrauch','<p>Erste bis letzte Ablesung je Gerät × Wandlerfaktor. Kein Hochrechnen auf ein Jahr. Unterzähler werden getrennt dargestellt.</p>'+meterTree(''))+readings()
+ case 8:return moduleView('Vertrag')
+ case 9:return panel('Lokale Nachbearbeitung',form('','modell*|text|Installiertes Ollama-Modell','Prüfliste anfordern','draft','Sendet Notizen, Abschluss, Anlagen und Messstellen an Ollama auf diesem PC. Nur mit lokalem Modell und deaktivierten Cloud-Funktionen verwenden. Ergebnisse vor Nutzung prüfen.'))+list('KI-Entwurf')+panel('Entwurf bewerten',form('Prüfung','entwurf*;entscheidung|/Später prüfen/Ablehnen/Geprüft;notiz|area|Eigene Fassung'))+list('Prüfung')
+ case 10:return moduleView('Maßnahme')
+ case 11:return panel('Energiebericht erstellen',form('Bericht','notiz|area|Zusammenfassung','Version archivieren'))+list('Bericht',all('Bericht'),documentButton)
+ case 12:return '<p>Einzelpositionen · Testbelege ohne steuerliche Freigabe</p>'+['Angebot','Rechnung','Zahlung'].map(k=>add(k)+list(k,all(k),k==='Zahlung'?()=> '':documentButton)).join('')
+ case 13:return add('Aufgabe')+list('Aufgabe',openTasks(),r=>btn('Erledigt',"send('save',{aufgabe:"+r.id+"},'Erledigt')"))
+ case 14:return panel('Lokale Belege','<p>PDF, JPEG oder PNG · maximal 20 MiB je Datei</p>'+btn('Datei hinzufügen',"send('attach')",true))+list('Dokument',all('Dokument'),r=>btn('Kopie speichern','download('+r.id+')'))
+ case 15:return '<input placeholder="Protokoll durchsuchen" aria-label="Protokoll durchsuchen" oninput="filterLog(this.value)">'+state.rows.slice().reverse().map(r=>'<details><summary>#'+r.id+' · '+esc(r.art)+' · '+new Date(r.zeit).toLocaleString('de-DE')+'</summary>'+details(r)+'</details>').join('')
+ }
+}
+function filterLog(text){document.querySelectorAll('main details').forEach(el=>el.hidden=!el.textContent.toLowerCase().includes(text.toLowerCase()))}
+function meterTree(parent){
+ const meters=all('Messstelle').filter(m=>m.eltern===parent)
+ return meters.map(m=>panel('#'+m.id+' · '+m.name+' / '+m.medium,stats([['Verbrauch ('+esc(m.einheit)+')',fmt(m.verbrauch)]])+details(m,['name','medium','verbrauch'])+meterTree(String(m.id)))).join('')
+}
+function readings(){
+ const rows=all('Ablesung').sort((a,b)=>Date.parse(b.datum)-Date.parse(a.datum))
+ return panel('Ablesehistorie',list('Ablesung',rows.slice(historyPage*15,historyPage*15+15))+(historyPage?btn('Zurück','historyPage--;render()'):'')+((historyPage+1)*15<rows.length?btn('Weiter','historyPage++;render()'):''))
+}
+function logout(){page=step=0;printable='';send('init')}
+function render(){
+ if(!state.user){app.innerHTML=login();return}
+ const current=all('Kunde')[0]
+ app.innerHTML='<aside>'+brand+pages.map((p,i)=>([2,6,11,15].includes(i)?'<hr>':'')+'<button class="'+(page===i?'on':'')+'" onclick="navigate('+i+')"><i>'+String(i+1).padStart(2,'0')+'</i>'+p+'</button>').join('')+'<hr><small>Entwicklung 0.1 · Nur Testdaten</small></aside>'+
+ '<header>'+btn('☰',"document.body.classList.toggle('fold')")+'<select aria-label="Kundenauswahl" onchange="openCustomer(this.value)"><option value="0">Alle Kunden</option>'+state.customers.map(c=>'<option value="'+c.id+'" '+(state.customer===c.id?'selected':'')+'>'+esc(c.nummer+' · '+c.name)+'</option>').join('')+'</select><span>'+esc(state.user)+'</span>'+btn('Hell / Dunkel',"document.body.classList.toggle('dark')")+btn('Abmelden','logout()')+'</header>'+
+ '<main><div class="noPrint"><span class="tag">'+esc(current?.name||'Arbeitsplatz')+'</span><h1>'+pages[page]+'</h1>'+(page>1&&page<16&&!current?'<p>Bitte zuerst einen Kunden auswählen.</p>':'')+'</div>'+content()+'</main>'
+}
+send('init')
+</script></body></html>
