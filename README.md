@@ -15,6 +15,30 @@ Entwicklungsstand für Windows 11 x64. **Nur synthetische Testdaten verwenden.**
 9. Unter Berichte eine Version aus dem aktuellen Ereignisstand anlegen. Über die Druckansicht ist unter Windows eine PDF-Ausgabe mit passendem Drucker vorgesehen. Kaufmännisch unterstützt ein Einpositionsangebot, eine daraus erzeugte Testrechnung und Teilzahlungen. Keine echten Rechnungen stellen.
 10. Unter Administration manuell auf einen neuen Dateinamen sichern. Kennwort separat verwahren. Abmelden und am Anmeldebildschirm die Sicherung in eine neue Datenbank wiederherstellen. Der aktive Bestand bleibt unverändert. Zur Aktivierung ausschließlich im isolierten Testprofil bei geschlossener Anwendung den gesamten Datenordner sichern, danach die geprüfte Kopie in einem neuen Datenordner als energie.db bereitstellen. Mit dem Zugang aus der Sicherung anmelden und Belege prüfen.
 
+## SmartScreen und digitale Signaturen
+
+Beim bisherigen [Download 0.1](https://github.com/Petzi2712/Energiemanager-Desktop/tree/download-0.1) ist der Herausgeber mangels Authenticode-Signatur nicht verifiziert. Die Meldung „Der Computer wurde durch Windows geschützt“ kann bereits vor dem Start des Setups erscheinen. Die Datei ist damit noch nicht auf diesem Rechner installiert. Windows-Sicherheit aktiviert lassen. Bei einer Bedrohungsmeldung, einer abweichenden Prüfsumme oder einer Richtliniensperre die Datei nicht ausführen.
+
+Für die ursprüngliche entpackte Datei im jeweiligen Verzeichnis in PowerShell prüfen:
+
+```powershell
+Get-FileHash .\SysDatIQ-Setup-0.1.exe -Algorithm SHA256
+Get-AuthenticodeSignature .\SysDatIQ-Setup-0.1.exe
+```
+
+Ursprünglicher SHA-256-Wert: `61af511daf33c3ec335aa161b7b1fffd346d070f20c36633d5840a1a455b90fb`. Die Prüfsumme bestätigt die Übereinstimmung mit dem Build. Sie belegt weder Herausgeber noch Sicherheit.
+
+### Signierter Build für Herausgeber
+
+Voraussetzungen sind ein öffentlich vertrauenswürdiges Code-Signing-Zertifikat mit zugreifbarem privatem Schlüssel im persönlichen Windows-Zertifikatsspeicher (z. B. über ein Hardwaretoken) und Microsoft SignTool aus dem Windows SDK im Suchpfad. Keine Schlüsseldateien in das Projekt kopieren. Das lokale HTTPS-Entwicklungszertifikat ist ungeeignet.
+
+```powershell
+Get-ChildItem Cert:\CurrentUser\My -CodeSigningCert | Select-Object Subject, Thumbprint, NotAfter
+python package.py --sign-cert <Fingerabdruck>
+```
+
+Den Platzhalter inklusive spitzer Klammern durch den angezeigten Fingerabdruck ersetzen. Der SHA-1-Fingerabdruck dient der Zertifikatauswahl. Signaturen und RFC-3161-Zeitstempel nutzen SHA-256. Der Build signiert die eigenen Anwendungsdateien, das Deinstallationsprogramm und zuletzt das fertige Setup. Jede Signatur wird per SignTool geprüft. Bei einem Fehler keine alten Ausgaben verteilen. In einem separaten Windows-Testprofil den Herausgeber, die Zertifikatskette und den Programmstart prüfen. Auch signierte Programme können anfangs eine [SmartScreen-Reputationswarnung](https://learn.microsoft.com/windows/apps/package-and-deploy/smartscreen-reputation) auslösen.
+
 ## Betrieb und Grenzen
 
 SQLite liegt in %LOCALAPPDATA%\SysDatIQ\energie.db und enthält auch Dokumente. Die erste reguläre Anmeldung eines Tages erzeugt eine AES-256-GCM-Kopie unter Sicherungen mit dem Anmeldekennwort. Das ist keine externe Sicherung. Einmalige Einrichtung, durchgehender Betrieb und Zeiten ohne Anmeldung lösen keine Sicherung aus. Keine automatische Löschung. Sicherung und Wiederherstellung benötigen Speicher für den gesamten Bestand. Die Deinstallation über Windows lässt den Datenordner bestehen.
@@ -31,11 +55,11 @@ source cloud.sh
 dotnet build
 dotnet run --no-build --project Tests
 python Tests/ui.py
-python package.py
-/workspace/scratch/installer/usr/lib/7zip/7z t SysDatIQ-Setup-0.1.exe
+python package.py --unsigned-test
+/workspace/scratch/installer/usr/lib/7zip/7z t SysDatIQ-Setup-0.1-TEST-UNSIGNIERT.exe
 ```
 
-Für den Installer ein sauberes Buildverzeichnis verwenden. Nur vertrauenswürdige Dateien in publish/ belassen. Auf Windows reichen für die Paketierung .NET 10 SDK, Python und NSIS 3 im Suchpfad. Die Cloud-Vorbereitung ist für /workspace vorgesehen.
+Der Installer entsteht in einem neuen temporären Verzeichnis. Auf Windows reichen für die Paketierung .NET 10 SDK, Python und NSIS 3 im Suchpfad. Die Cloud-Vorbereitung ist für /workspace vorgesehen.
 
 In dieser Instanz erfolgreich durchgeführt wurden Build, 25 Fach- und Integrationstests, Chromium-Test mit C#-Testbrücke und temporärer SQLite-Datenbank sowie Paketbau. Der UI-Test durchläuft die Erfassung bis zum Zahlungsausgleich und prüft die Seitenbreite aller Bereiche bei 1366 × 768, 1920 × 1080 und 2560 × 1440. Der Installer wurde als NSIS-Archiv geprüft. SysDatIQ.exe, SysDatIQ.dll, Core.dll, WebView2Loader.dll und e_sqlite3.dll stimmten nach Extraktion bytegenau überein.
 

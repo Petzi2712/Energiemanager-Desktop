@@ -6,3 +6,7 @@ publish/
 .vs/
 *.exe
 uninstall.generated.nsh
+*.exe.sha256
+.package-*/
+*.pfx
+*.p12
