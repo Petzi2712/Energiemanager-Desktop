@@ -1,0 +1,15 @@
+SysDatIQ · Lokaler Browsertest
+ZIP vollständig entpacken und SysDatIQ-Test.html in Edge oder Chrome öffnen.
+Keine Installation und keine Internetverbindung erforderlich. Windows-Schutz eingeschaltet lassen.
+Ein eigenes Testkonto mit mindestens 12 Zeichen im Kennwort einrichten.
+Kundenverwaltung öffnen, eine fiktive Firma anlegen und die Aufnahme durchlaufen.
+Für eine Anlage alle vier Berechnungsfelder oder den belegten Jahreswert ausfüllen.
+Für einen Testbeleg zuerst ein Angebot anlegen. Über „Zurück“ zur Rechnung wechseln.
+
+Nur synthetische Daten verwenden. Die Testversion speichert verschlüsselt in diesem Browserprofil.
+Unter Administration eine Sicherung exportieren, bevor du den Browser wechselst, Browserdaten
+löschst oder die Datei verschiebst. Keine privaten Fenster verwenden. Eine wiederhergestellte
+Sicherung bleibt nur für die Sitzung geöffnet. Änderungen erneut als Sicherung exportieren.
+Kennwörter sind nicht wiederherstellbar. Browser- und Windows-Datenbanken sind getrennt.
+Das ist ein Oberflächen- und Ablauftest mit eigener JavaScript-Fachlogik. Keine produktive
+Abrechnung, keine Windows-Installation, keine KI- oder Dokumentenanbindung.

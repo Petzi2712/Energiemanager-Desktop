@@ -70,3 +70,20 @@ Ausstehend bleiben insbesondere Windows-Neuinstallation, tatsächlicher WPF-Star
 Erster eigenständiger Stand nach funktionaler Sichtung von Petzi2712/Energiemanager 0.8. Die eingebettete deutsche HTML-Oberfläche spricht über WebView2 mit WPF. Kein eingehender Netzwerkport. Core kapselt Berechnungen und parametrisierte SQLite-Befehle. Der direkte SQLite-Treiber erleichtert den transaktionalen Ereignisspeicher. Eine typisierte Persistenzschicht mit Migrationen über Schemaversion 1 hinaus bleibt offen. Berichtsversionen referenzieren einen Ereignisstand, das Layout ist nicht eingefroren.
 
 .NET/WPF und Microsoft.Data.Sqlite unter MIT, SQLitePCLRaw unter Apache-2.0, SQLite gemeinfrei. WebView2 SDK mit Microsoft-Lizenz und Hinweisen im Paket. NSIS mit eigener Lizenz für die Buildwerkzeuge. NuGet meldete bei der Prüfung einschließlich transitiver Pakete keine bekannten Schwachstellen. Vollständige Lizenz- und Sicherheitsprüfung vor Weitergabe ausstehend.
+
+## Testen im Browser bei blockiertem Windows-Setup
+
+[Offline-Browsertest herunterladen](https://raw.githubusercontent.com/Petzi2712/Energiemanager-Desktop/main/Browser/SysDatIQ-Browsertest.zip). Das ZIP enthält eine HTML-Datei und Hinweise. Entpacken und SysDatIQ-Test.html im normalen Edge- oder Chrome-Profil öffnen. Die HTML-Datei enthält keine EXE und benötigt keinen Server. Nur Testdaten verwenden.
+
+Der gemeldete Dialog stammt von Smart App Control. Dieser Windows-Schutz kann eine Anwendung mit unbekanntem Herausgeber vollständig sperren. Die vorherige Einordnung als SmartScreen-Warnung war für diesen Fall falsch. Windows-Schutz aktiviert lassen. Die Browserfassung ist ein eigenständiger Test der Eingabeabläufe und hebt die Sperre des Desktop-Installers nicht auf.
+
+Die Browserfassung nutzt die Desktopansichten mit einem getrennten JavaScript-Datenmodell. Sie speichert im Browserprofil unter dem jeweiligen Dateipfad mit AES-GCM und PBKDF2. Änderungen aus gleichzeitig geöffneten Tabs vermeiden. Vor dem Verschieben oder Löschen von Browserdaten unter Administration sichern. Wiederhergestellte Daten sind temporär. Abweichungen zur Desktopfassung sind insbesondere JavaScript-Zahlen statt Dezimalarithmetik, ein begrenzter Browserspeicher und fehlende KI- und Dokumentenanbindung. Keine Übernahme in die Desktopdatenbank.
+
+Bauen und testen mit Python, Playwright und Chromium im Repository:
+
+```bash
+python Browser/build.py
+python Tests/ui.py --browser
+```
+
+Der Test liest das ZIP und beantwortet die lokale Testadresse direkt aus dem Archiv. Mit zusätzlichem Parameter --file lässt sich auch der Direktaufruf in Browserumgebungen testen, die lokale Dateien zulassen.

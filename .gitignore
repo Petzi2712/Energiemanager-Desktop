@@ -10,3 +10,4 @@ uninstall.generated.nsh
 .package-*/
 *.pfx
 *.p12
+Browser/dist/
