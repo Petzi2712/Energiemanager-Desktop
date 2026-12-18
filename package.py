@@ -7,8 +7,21 @@ import re
 import shutil
 import subprocess
 import tempfile
+from xml.etree import ElementTree
 
 ROOT = Path(__file__).resolve().parent
+VERSION = ElementTree.parse(ROOT / "Desktop/Desktop.csproj").findtext(".//Version")
+if not re.fullmatch(r"[0-9]+[.][0-9]+[.][0-9]+", VERSION or ""):
+    raise ValueError("Für Windows Installer ist eine dreiteilige Versionsnummer erforderlich.")
+APP_FILES = ("SysDatIQ.exe", "SysDatIQ.dll", "Core.dll")
+# Unsigned binaries shipped by the NuGet.org-signed SQLitePCLRaw 2.1.14 packages.
+# Check against the original NuGet assets again before changing these hashes.
+SQLITE_FILES = {
+    "SQLitePCLRaw.batteries_v2.dll": "29c9cf3060789066682ba5fbf81dea584563e6ab60b5d9861c73ba8b29ed1142",
+    "SQLitePCLRaw.core.dll": "e60e22452ba79c306a59ecc01a97c29bafe69d9fa612f40253852ed450ad27e8",
+    "SQLitePCLRaw.provider.e_sqlite3.dll": "04d57c32e7f780a9040776b8b0dc6ba59d42dfcc9363521ac4fd6b800b6de500",
+    "e_sqlite3.dll": "b082e8a72ad4ce908234eac970b09b7d328d16157cec34a3ebccfd9dfe2221c6",
+}
 TIMESTAMP = "http://timestamp.digicert.com"
 
 
@@ -16,6 +29,23 @@ def sign(path, thumbprint):
     subprocess.run(["signtool", "sign", "/sha1", thumbprint, "/fd", "SHA256",
                     "/tr", TIMESTAMP, "/td", "SHA256", str(path)], check=True)
     subprocess.run(["signtool", "verify", "/pa", "/all", "/tw", str(path)], check=True)
+
+
+def sign_payload(out, thumbprint):
+    for name in APP_FILES:
+        if not (out / name).is_file():
+            raise FileNotFoundError(name)
+    for name, digest in SQLITE_FILES.items():
+        if hashlib.sha256((out / name).read_bytes()).hexdigest() != digest:
+            raise RuntimeError(f"Unbekannte SQLite-Datei {name}. Signierung abgebrochen.")
+
+    targets = [out / name for name in (*APP_FILES, *SQLITE_FILES)]
+    # Never re-sign unknown dependencies. Require valid vendor signatures instead.
+    for path in sorted(out.rglob("*")):
+        if path.is_file() and path.suffix.lower() in (".dll", ".exe") and path not in targets:
+            subprocess.run(["signtool", "verify", "/pa", "/all", str(path)], check=True)
+    for path in targets:
+        sign(path, thumbprint)
 
 
 def build(stage, thumbprint, msi=False):
@@ -38,22 +68,19 @@ def build(stage, thumbprint, msi=False):
     flags = ["-DUNSIGNED_TEST"]
     suffix = "-TEST-UNSIGNIERT"
     if thumbprint:
-        for name in ("SysDatIQ.exe", "SysDatIQ.dll", "Core.dll"):
-            sign(out / name, thumbprint)
+        sign_payload(out, thumbprint)
         flags = ["-DSIGN_CERT=" + thumbprint, "-DTIMESTAMP_URL=" + TIMESTAMP]
         suffix = ""
+    ext = "msi" if msi else "exe"
+    installer = stage / f"SysDatIQ-Setup-{VERSION}.{ext}"
     if msi:
         from installer_msi import create_msi
-        create_msi(out, stage / "SysDatIQ-Setup-0.3.msi")
+        create_msi(out, installer, VERSION)
     else:
-        subprocess.run(["makensis", "-V2", *flags, "Setup.nsi"], cwd=stage, check=True)
-    ext = "msi" if msi else "exe"
-    installer = stage / f"SysDatIQ-Setup-0.3.{ext}"
+        subprocess.run(["makensis", "-V2", "-DAPP_VERSION=" + VERSION, *flags, "Setup.nsi"], cwd=stage, check=True)
     if thumbprint:
         sign(installer, thumbprint)
-    dest = ROOT / f"SysDatIQ-Setup-0.3{suffix}.{ext}"
-    if msi and thumbprint:
-        dest = ROOT / "SysDatIQ-Setup-0.3.0.msi"
+    dest = ROOT / f"SysDatIQ-Setup-{VERSION}{suffix}.{ext}"
     digest = hashlib.sha256(installer.read_bytes()).hexdigest()
     installer.replace(dest)
     dest.with_suffix("."+ext+".sha256").write_text(f"{digest}  {dest.name}\n", encoding="ascii")

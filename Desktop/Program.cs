@@ -13,6 +13,7 @@ namespace SysDatIQ;
 
 static class Program
 {
+    internal static readonly string Version = typeof(Program).Assembly.GetName().Version!.ToString(3);
     internal static readonly string Root = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), MainWindow.DataDirectory);
 
     [STAThread]
@@ -57,7 +58,7 @@ sealed partial class MainWindow : Window
     public MainWindow(Store store)
     {
         db = store;
-        Title = "SysDatIQ Energiemanager · 0.3";
+        Title = $"SysDatIQ Energiemanager · {Program.Version}";
         Language = XmlLanguage.GetLanguage("de-DE");
         Width = Math.Min(1300, SystemParameters.WorkArea.Width);
         Height = Math.Min(870, SystemParameters.WorkArea.Height);
@@ -177,7 +178,7 @@ sealed partial class MainWindow : Window
         var recovery = new StackPanel();
         Add(box, new Expander { Header = "Sicherung separat wiederherstellen", Content = recovery, Margin = new Thickness(4, 15, 4, 4) });
         BackupForm(recovery, true);
-        Text(center,"Lokale Datenbank    /    Version 0.3    /    Testbetrieb",12,muted);
+        Text(center,$"Lokale Datenbank    /    Version {Program.Version}    /    Testbetrieb",12,muted);
         Content = Scroll(center);
         name.Loaded += (_, _) => name.Focus();
     }

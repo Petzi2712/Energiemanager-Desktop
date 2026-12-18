@@ -13,7 +13,7 @@ def table(*args):
     return subprocess.check_output(['msiinfo',args[0],str(package),*args[1:]],text=True)
 
 assert 'Template: x64;' in table('suminfo')
-assert 'ProductVersion\t0.3.0' in table('export','Property')
+assert 'ProductVersion\t0.3.1' in table('export','Property')
 assert "5E944033-6213-4BA9-8DBB-C3275431EA47" in table("export","Upgrade") and "WIX_UPGRADE_DETECTED" in table("export","Upgrade")
 assert 'LocalAppDataFolder' in table('export','Directory')
 links = table('export','Shortcut')

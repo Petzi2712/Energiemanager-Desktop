@@ -7,10 +7,10 @@ import subprocess
 FAMILY = UUID("5e944033-6213-4ba9-8dbb-c3275431ea47")
 
 
-def create_msi(out, dest):
+def create_msi(out, dest, version):
     root = Element("Wix", xmlns="http://schemas.microsoft.com/wix/2006/wi")
     product = SubElement(root, "Product", Id="*", Manufacturer="SysDatIQ",
-                         Name="SysDatIQ Energiemanager", Version="0.3.0", Language="1031",
+                         Name="SysDatIQ Energiemanager", Version=version, Language="1031",
                          UpgradeCode=str(FAMILY).upper())
     SubElement(product, "Package", InstallerVersion="500", Compressed="yes", InstallScope="perUser")
     SubElement(product, "Media", Id="1", Cabinet="SysDatIQ.cab", EmbedCab="yes")
@@ -45,7 +45,7 @@ def create_msi(out, dest):
     for folder in (desktop, menu):
         key = folder.attrib["Id"]
         node = component(folder, key)
-        SubElement(node, "Shortcut", Id="Link"+key, Name="SysDatIQ Energiemanager 0.3",
+        SubElement(node, "Shortcut", Id="Link"+key, Name=f"SysDatIQ Energiemanager {version}",
                    Target="[INSTALLDIR]SysDatIQ.exe", WorkingDirectory="INSTALLDIR")
         SubElement(node, "RegistryValue", Root="HKCU", Key=r"Software\SysDatIQ\Desktop",
                    Name=key, Value="1", Type="integer", KeyPath="yes")

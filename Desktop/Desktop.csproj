@@ -7,7 +7,7 @@
     <EnableWindowsTargeting>true</EnableWindowsTargeting>
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
-    <Version>0.3.0</Version>
+    <Version>0.3.1</Version>
     <Product>SysDatIQ Energiemanager</Product>
     <ApplicationManifest>app.manifest</ApplicationManifest>
   </PropertyGroup>

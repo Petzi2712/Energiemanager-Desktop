@@ -1,4 +1,4 @@
-# SysDatIQ Energiemanager · 0.3.0
+# SysDatIQ Energiemanager · 0.3.1 (Entwicklungsstand)
 
 Entwicklungsstand für Windows 11 x64. **Nur synthetische Testdaten verwenden.** Keine Produktivfreigabe, Zertifizierung oder steuerliche Freigabe. Die [Auftragsfassung](docs/Auftrag.md) beschreibt das Ziel, die [Matrix](docs/Matrix.md) den bisherigen Umfang.
 
@@ -8,7 +8,7 @@ Der [MSIX-Build für den Microsoft Store](Store/README.md) ist vorbereitet und m
 
 [Windows-Installer 0.3 herunterladen (MSI, x64, 64,08 MiB)](https://raw.githubusercontent.com/Petzi2712/Energiemanager-Desktop/cd76439bf03d18c55c826a4ec89695100c83f2e0/SysDatIQ-Setup-0.3-TEST-UNSIGNIERT.msi)
 
-**Smart App Control kann dieses unsignierte Paket blockieren.** Das MSI hat keine bestätigte Herausgebersignatur. Windows-Schutz eingeschaltet lassen. Die Installation auf einem Gerät mit dieser Sperre ist weiterhin offen.
+**Bei aktiver Blockierung durch Smart App Control dieses Testpaket nicht erneut installieren.** Windows kann nach erfolgreicher Installation das Laden von SysDatIQ.dll verhindern. Die Versionen 0.2 und 0.3 enthalten sieben Dateien ohne eingebettete Authenticode-Signatur. Die Signatur des Installers allein reicht für diese Dateien nicht aus. Ein vertrauenswürdig signierter Download steht noch aus.
 
 ![Native WPF-Kundenakte mit synthetischen Testdaten unter Wine](docs/Windows-Desktop.png)
 
@@ -26,7 +26,7 @@ Die Version 0.2 hat keine automatische Suche. Einmalig das neuere MSI installier
 
 Nach Bestätigung lädt die App das vollständige MSI aus einem festen Commit dieses Repositorys. Sie prüft Größe, SHA-256, Windows-Vertrauenskette, UpgradeCode und Produktversion. Windows Installer übernimmt das Upgrade ohne vorherige manuelle Deinstallation. Vor dem Update Daten sichern. Der Kanal enthält derzeit keine signierte Freigabe. Unsignierte Testpakete werden nicht als Updates angeboten.
 
-Für Herausgeber mit SignTool, Zertifikat und wixl unter Windows das Paket mit `python package.py --msi --sign-cert <Fingerabdruck>` erstellen. Die Versionsnummern in Projekt und Installer gemeinsam erhöhen. Das signierte MSI unter seinem unveränderten Dateinamen im Stamm eines separaten Download-Commits veröffentlichen. Mit `python updates/prepare.py <Commit-ID>` die Signatur und den GitHub-Download prüfen. Erst nach Windows-Abnahme die erzeugte Datei `updates/stable.json` auf main veröffentlichen. Schreibzugriff auf main schützen, da GitHub die verbindliche Paketprüfsumme liefert.
+Für Herausgeber mit SignTool, Zertifikat und wixl unter Windows das Paket mit `python package.py --msi --sign-cert <Fingerabdruck>` erstellen. Die MSI-Version wird aus Desktop.csproj übernommen. Bei einer neuen Version auch app.manifest aktualisieren. Das signierte MSI unter seinem unveränderten Dateinamen im Stamm eines separaten Download-Commits veröffentlichen. Mit `python updates/prepare.py <Commit-ID>` die Signatur und den GitHub-Download prüfen. Erst nach Windows-Abnahme die erzeugte Datei `updates/stable.json` auf main veröffentlichen. Schreibzugriff auf main schützen, da GitHub die verbindliche Paketprüfsumme liefert.
 
 ## Installation und erste Sitzung
 
@@ -61,7 +61,7 @@ Get-ChildItem Cert:\CurrentUser\My -CodeSigningCert | Select-Object Subject, Thu
 python package.py --sign-cert <Fingerabdruck>
 ```
 
-Den Platzhalter inklusive spitzer Klammern durch den angezeigten Fingerabdruck ersetzen. Der SHA-1-Fingerabdruck dient der Zertifikatauswahl. Signaturen und RFC-3161-Zeitstempel nutzen SHA-256. Der Build signiert die eigenen Anwendungsdateien, das Deinstallationsprogramm und zuletzt das fertige Setup. Jede Signatur wird per SignTool geprüft. Bei einem Fehler keine alten Ausgaben verteilen. In einem separaten Windows-Testprofil den Herausgeber, die Zertifikatskette und den Programmstart prüfen. Auch signierte Programme können anfangs eine [SmartScreen-Reputationswarnung](https://learn.microsoft.com/windows/apps/package-and-deploy/smartscreen-reputation) auslösen.
+Den Platzhalter inklusive spitzer Klammern durch den angezeigten Fingerabdruck ersetzen. Der SHA-1-Fingerabdruck dient der Zertifikatauswahl. Signaturen und RFC-3161-Zeitstempel nutzen SHA-256. Der Signierlauf ab 0.3.1 prüft die vier mitgelieferten SQLite-Bibliotheken gegen festgelegte SHA-256-Werte aus den verifizierten SQLitePCLRaw-Paketen 2.1.14. Bei einem Abhängigkeitswechsel die NuGet-Signaturen und die Herkunft der neuen Dateien vor Änderung der Prüfsummen kontrollieren. SignTool prüft die Herstellersignaturen der übrigen Abhängigkeiten. Der Build signiert und prüft SysDatIQ.exe, SysDatIQ.dll, Core.dll, die vier SQLite-Bibliotheken, bei NSIS das Deinstallationsprogramm und zuletzt das fertige Setup. Fehler stoppen den Build. Bei einem Fehler keine alten Ausgaben verteilen. In einem separaten Windows-Testprofil den Herausgeber, die Zertifikatskette und den Programmstart prüfen. Auch signierte Programme können anfangs eine [SmartScreen-Reputationswarnung](https://learn.microsoft.com/windows/apps/package-and-deploy/smartscreen-reputation) auslösen.
 
 ## Betrieb und Grenzen
 
@@ -79,8 +79,11 @@ source cloud.sh
 dotnet build
 dotnet run --no-build --project Tests
 python package.py --unsigned-test --msi
-python Tests/installer.py SysDatIQ-Setup-0.3-TEST-UNSIGNIERT.msi
+python Tests/installer.py SysDatIQ-Setup-0.3.1-TEST-UNSIGNIERT.msi
+python Tests/signing.py SysDatIQ-Setup-0.3.1-TEST-UNSIGNIERT.msi
 ```
+
+Der Signiertest untersucht die Zertifikatstabellen im extrahierten MSI und simuliert die SignTool-Aufrufe einschließlich zweier Fehlerfälle. Er erzeugt keine vertrauenswürdige Signatur und belegt keine Freigabe auf Windows.
 
 Die Cloud-Vorbereitung ist für /workspace vorgesehen. Das MSI wird über wixl gebaut. Ohne --msi erzeugt das Skript einen separaten NSIS-Installer. Die Signaturanleitung oben beschreibt den Windows-Build mit NSIS.
 

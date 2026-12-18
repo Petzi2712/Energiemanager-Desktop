@@ -46,7 +46,7 @@ sealed partial class MainWindow
 
     void UpdateStatus()
     {
-        if(versionNote!=null)versionNote.Text=available==null?"Version "+Installed.ToString(2)+"   ·   Testbetrieb":"Update "+available.Version+" verfügbar";
+        if(versionNote!=null)versionNote.Text=available==null?"Version "+Program.Version+"   ·   Testbetrieb":"Update "+available.Version+" verfügbar";
         if(updateNote!=null)updateNote.Text=status;
         if(check!=null)check.IsEnabled=!checking;
         if(install!=null)install.Visibility=available!=null&&!checking?Visibility.Visible:Visibility.Collapsed;
