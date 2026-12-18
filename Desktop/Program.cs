@@ -13,7 +13,7 @@ namespace SysDatIQ;
 
 static class Program
 {
-    internal static readonly string Root = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "SysDatIQ");
+    internal static readonly string Root = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), MainWindow.DataDirectory);
 
     [STAThread]
     static int Main()
@@ -171,7 +171,7 @@ sealed partial class MainWindow : Window
             if (!setup) try { db.DailyBackup(Path.Combine(Program.Root, "Sicherungen"), pass.Password); }
                 catch { MessageBox.Show(this, "Tagessicherung fehlgeschlagen. Bitte manuell sichern."); }
             pass.Clear();
-            if(!started && !File.Exists(Offline)){started=true;_ = CheckUpdates();}
+            OnLoginUpdates();
             Reload();
         }, true).IsDefault = true;
         var recovery = new StackPanel();

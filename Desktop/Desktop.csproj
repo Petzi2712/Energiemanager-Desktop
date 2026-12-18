@@ -13,4 +13,8 @@
   </PropertyGroup>
   <ItemGroup><ProjectReference Include="../Core/Core.csproj"/></ItemGroup>
   <ItemGroup><Resource Include="Fonts/*.ttf"/><None Update="Fonts/LICENSE.txt" CopyToOutputDirectory="PreserveNewest"/></ItemGroup>
+  <ItemGroup Condition="'$(StoreBuild)' == 'true'">
+    <Compile Remove="Updates.cs;Installer.cs" />
+    <Compile Include="../Store/StoreUpdates.cs" Link="StoreUpdates.cs" />
+  </ItemGroup>
 </Project>

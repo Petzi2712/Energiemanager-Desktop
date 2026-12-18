@@ -16,6 +16,13 @@ sealed partial class MainWindow
     TextBlock? updateNote,versionNote;
     Button? install,check;
 
+    internal const string DataDirectory="SysDatIQ";
+
+    void OnLoginUpdates()
+    {
+        if(!started && !File.Exists(Offline)){started=true;_ = CheckUpdates();}
+    }
+
     void UpdatePanel()
     {
         var box=Card(body);

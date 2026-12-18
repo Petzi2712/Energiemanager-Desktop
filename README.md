@@ -2,6 +2,10 @@
 
 Entwicklungsstand für Windows 11 x64. **Nur synthetische Testdaten verwenden.** Keine Produktivfreigabe, Zertifizierung oder steuerliche Freigabe. Die [Auftragsfassung](docs/Auftrag.md) beschreibt das Ziel, die [Matrix](docs/Matrix.md) den bisherigen Umfang.
 
+**Windows 11 mit Smart App Control**
+
+Der [MSIX-Build für den Microsoft Store](Store/README.md) ist vorbereitet und mit einer Testidentität geprüft. Die Herausgeberprüfung und die Store-Zertifizierung stehen aus. Der folgende MSI-Download bleibt unsigniert.
+
 [Windows-Installer 0.3 herunterladen (MSI, x64, 64,08 MiB)](https://raw.githubusercontent.com/Petzi2712/Energiemanager-Desktop/cd76439bf03d18c55c826a4ec89695100c83f2e0/SysDatIQ-Setup-0.3-TEST-UNSIGNIERT.msi)
 
 **Smart App Control kann dieses unsignierte Paket blockieren.** Das MSI hat keine bestätigte Herausgebersignatur. Windows-Schutz eingeschaltet lassen. Die Installation auf einem Gerät mit dieser Sperre ist weiterhin offen.

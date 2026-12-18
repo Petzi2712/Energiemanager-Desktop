@@ -14,3 +14,6 @@ Browser/dist/
 *.msi
 *.msi.sha256
 __pycache__/
+
+*.msix
+*.msixupload
