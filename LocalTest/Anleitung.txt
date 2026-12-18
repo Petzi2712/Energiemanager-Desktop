@@ -1,0 +1,36 @@
+SysDatIQ 0.3.1 für Windows x64 | Lokaler Test mit Beispieldaten
+
+Die Anwendung ist unsigniert. Verwende sie ausschließlich in einer isolierten
+Windows-Testumgebung. Bei einer Sicherheitsblockade abbrechen. Schutzeinstellungen
+unverändert lassen. Es gibt keine Veröffentlichung im Microsoft Store.
+
+1. Windows-Taste + R drücken, optionalfeatures.exe eingeben und bestätigen.
+   Wenn „Windows-Sandbox“ vorhanden ist, bei Bedarf aktivieren und nach
+   Aufforderung neu starten. Dafür werden Administratorrechte benötigt.
+   Die Sandbox erfordert Windows Pro, Enterprise oder Education und aktivierte
+   Virtualisierung. Bei Windows Home steht sie nicht zur Verfügung.
+
+2. Die ZIP-Datei über „Alle extrahieren“ in einen neuen, leeren Ordner
+   C:\SysDatIQ-Test entpacken. Direkt darin müssen SysDatIQ-Test.wsb und
+   der Unterordner Programm liegen. Keine persönlichen Dateien hinzufügen.
+
+3. C:\SysDatIQ-Test\SysDatIQ-Test.wsb doppelt anklicken. Die Konfiguration
+   öffnet den Ordner C:\SysDatIQ im isolierten Windows. Falls der Explorer
+   dort nicht erscheint, diesen Ordner innerhalb der Sandbox öffnen.
+   Nur der Unterordner Programm wird schreibgeschützt freigegeben.
+   Netzwerk, Zwischenablage, Mikrofon, Kamera und Druckerumleitung sind aus.
+
+4. Im Sandbox-Fenster SysDatIQ.exe (Typ „Anwendung“) öffnen.
+   Ein Testkonto mit einem neuen Testkennwort ab 12 Zeichen anlegen.
+   Den Haken bei „Testkunden mit 29 Ablesungen anlegen“ gesetzt lassen.
+   Die Beispielakte zeigt im 30-Tage-Zeitraum 17.996 kWh und 4.427,02 Euro.
+   Über „Kosten“, „Zählerstand“ und „7 Tage“ weitere Ansichten testen.
+
+5. Keine echten Kundendaten eingeben. Beim Schließen der Sandbox werden
+   alle Daten in der Sandbox verworfen. Die bestehende Windows-Installation
+   bleibt unverändert. Kein GitHub-Update und keine Online-Dienste im Test.
+
+Falls die Sandbox fehlt, kann der Programmordner in einer bereits vorhandenen
+isolierten Windows-x64-Test-VM verwendet werden. Dort kann die Datenbank
+unter %LOCALAPPDATA%\SysDatIQ-Lokaltest bestehen bleiben. Nach dem Test
+zum sauberen VM-Prüfpunkt zurückkehren. Die .wsb-Datei gilt nur für die Sandbox.

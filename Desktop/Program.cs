@@ -166,12 +166,25 @@ sealed partial class MainWindow : Window
         var name = Add(box, new TextBox { Padding = new Thickness(8) });
         Text(box, "Kennwort · mindestens 12 Zeichen");
         var pass = Add(box, new PasswordBox { Padding = new Thickness(8), Margin = new Thickness(0, 0, 0, 12) });
+#if LOCAL_TEST
+        var sample = setup ? Add(box, new CheckBox { Content="Testkunden mit 29 Ablesungen anlegen",
+            IsChecked=true, Margin=new Thickness(4,4,4,12) }) : null;
+        Text(box,"Nur Testdaten verwenden. Beim Schließen der Windows-Sandbox gehen alle Eingaben verloren.",12,muted);
+#endif
         ActionButton(box, setup ? "Konto einrichten" : "Anmelden", () =>
         {
             db.Login(name.Text.Trim(), pass.Password, setup);
             if (!setup) try { db.DailyBackup(Path.Combine(Program.Root, "Sicherungen"), pass.Password); }
                 catch { MessageBox.Show(this, "Tagessicherung fehlgeschlagen. Bitte manuell sichern."); }
             pass.Clear();
+#if LOCAL_TEST
+            if (sample?.IsChecked == true)
+            {
+                try { SelectCustomer(Sample.Create(db,DateTimeOffset.UtcNow)); }
+                catch { LoginScreen(); throw; }
+                return;
+            }
+#endif
             OnLoginUpdates();
             Reload();
         }, true).IsDefault = true;

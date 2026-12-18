@@ -17,4 +17,11 @@
     <Compile Remove="Updates.cs;Installer.cs" />
     <Compile Include="../Store/StoreUpdates.cs" Link="StoreUpdates.cs" />
   </ItemGroup>
+  <PropertyGroup Condition="'$(LocalTest)' == 'true'">
+    <DefineConstants>$(DefineConstants);LOCAL_TEST</DefineConstants>
+  </PropertyGroup>
+  <ItemGroup Condition="'$(LocalTest)' == 'true'">
+    <Compile Remove="Updates.cs;Installer.cs" />
+    <Compile Include="../LocalTest/*.cs" Link="LocalTest/%(Filename)%(Extension)" />
+  </ItemGroup>
 </Project>

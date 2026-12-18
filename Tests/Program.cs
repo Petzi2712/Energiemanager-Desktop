@@ -54,6 +54,16 @@ try{
     Reject(()=>Download("abd"),"Geändertes Paket");
     if(args.Contains("--github"))Console.WriteLine("GitHub erreichbar, neueres Update = "+(Release.CheckAsync(installed).GetAwaiter().GetResult()!=null));
     const string pw="synthetisch-12345";
+    using(var demo=new Store(Path.Combine(dir.FullName,"demo.db"))){
+        demo.Login("Test",pw,true);
+        var now=DateTimeOffset.Parse("2026-03-30T12:00:00+02:00");
+        long demoId=SysDatIQ.Sample.Create(demo,now);
+        var entries=JsonSerializer.SerializeToNode(demo.View(demoId))["rows"].AsArray().Select(x=>x.AsObject()).ToArray();
+        long meterId=long.Parse(entries.Single(x=>x.Field("art")=="Messstelle").Field("id"));
+        var result=Analysis.Calculate(entries,meterId,now,30);
+        Check(result.Readings.Length==29 && result.Usage==17996 && result.Cost==4427.02m,"Lokaltest mit 29 Ablesungen");
+        Check(!db.Configured,"Eigene Datenbank für den Testkunden");
+    }
     byte[] salt=RandomNumberGenerator.GetBytes(16);
     foreach(var value in new[]{pw,"Grüße aus dem Test!"}){
         var expected=Rfc2898DeriveBytes.Pbkdf2(value,salt,600000,HashAlgorithmName.SHA256,32);

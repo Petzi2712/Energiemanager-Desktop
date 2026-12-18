@@ -2,6 +2,16 @@
 
 Entwicklungsstand für Windows 11 x64. **Nur synthetische Testdaten verwenden.** Keine Produktivfreigabe, Zertifizierung oder steuerliche Freigabe. Die [Auftragsfassung](docs/Auftrag.md) beschreibt das Ziel, die [Matrix](docs/Matrix.md) den bisherigen Umfang.
 
+## Lokal testen ohne Store
+
+[Offline-Testpaket 0.3.1 für Windows x64 herunterladen](https://raw.githubusercontent.com/Petzi2712/Energiemanager-Desktop/358bb5789bcb573e9d1cecbffcaa5b412c425995/SysDatIQ-Test.zip) · [Anleitung](LocalTest/Anleitung.txt) · [Bildschirmfoto mit Testdaten](docs/Windows-Lokaltest.png)
+
+Das unsignierte ZIP ist für eine isolierte Windows-Testumgebung vorgesehen. Für die mitgelieferte Sandbox-Konfiguration genau nach `C:\SysDatIQ-Test` entpacken und `SysDatIQ-Test.wsb` öffnen. Die Windows-Sandbox benötigt eine unterstützte Windows-Edition und Virtualisierung. Das Profil gibt nur den Programmordner schreibgeschützt frei und deaktiviert Netzwerk und Zwischenablage. Alle Eingaben in der Sandbox gehen beim Schließen verloren. Die Sicherheitsfunktionen des Hauptsystems bleiben eingeschaltet.
+
+Die Testfassung verwendet einen eigenen Datenordner. Beim Einrichten lässt sich eine synthetische Kundenakte mit 29 Ablesungen erzeugen. Das reguläre MSI und der Store-Build enthalten diese Beispielroutine nicht. Die Anwendung wurde unter Wine mit den Testdaten gestartet. Die Ausführung der Sandbox-Konfiguration unter Windows steht aus.
+
+Für einen eigenen Build nach der Cloud-Vorbereitung `python LocalTest/build.py` ausführen. Der Testlauf enthält keine Datenbank oder Zugangsdaten und verwendet keinen GitHub-Updateclient.
+
 **Windows 11 mit Smart App Control**
 
 Der [MSIX-Build für den Microsoft Store](Store/README.md) ist vorbereitet und mit einer Testidentität geprüft. Die Herausgeberprüfung und die Store-Zertifizierung stehen aus. Der folgende MSI-Download bleibt unsigniert.
@@ -87,7 +97,7 @@ Der Signiertest untersucht die Zertifikatstabellen im extrahierten MSI und simul
 
 Die Cloud-Vorbereitung ist für /workspace vorgesehen. Das MSI wird über wixl gebaut. Ohne --msi erzeugt das Skript einen separaten NSIS-Installer. Die Signaturanleitung oben beschreibt den Windows-Build mit NSIS.
 
-Build und 44 Fach- und Datenbankprüfungen liefen erfolgreich. Die Prüfung des MSI umfasste 406 Dateien, die x64-Zielarchitektur, beide Verknüpfungen, die WPF-Laufzeit sowie SQLite. Die Anwendung enthält keine WebView und keine vorbefüllte Datenbank.
+Build und 46 Fach- und Datenbankprüfungen liefen erfolgreich. Die Prüfung des MSI umfasste 406 Dateien, die x64-Zielarchitektur, beide Verknüpfungen, die WPF-Laufzeit sowie SQLite. Die Anwendung enthält keine WebView und keine vorbefüllte Datenbank.
 
 Unter Wine 10 erkannte das MSI 0.3 die Vorversion 0.2. Die Datenbank blieb beim Upgrade bis zum Programmstart bytegleich. Anschließend öffnete die installierte Anwendung die bestehende Testakte mit 29 Ablesungen und erreichte den GitHub-Kanal.
 

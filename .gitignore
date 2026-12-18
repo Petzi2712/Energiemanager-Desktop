@@ -17,3 +17,6 @@ __pycache__/
 
 *.msix
 *.msixupload
+
+/SysDatIQ-Test.zip
+/SysDatIQ-Test.zip.sha256
