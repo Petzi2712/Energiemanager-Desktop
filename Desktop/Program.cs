@@ -169,7 +169,7 @@ sealed partial class MainWindow : Window
 #if LOCAL_TEST
         var sample = setup ? Add(box, new CheckBox { Content="Testkunden mit 29 Ablesungen anlegen",
             IsChecked=true, Margin=new Thickness(4,4,4,12) }) : null;
-        Text(box,"Nur Testdaten verwenden. Beim Schließen der Windows-Sandbox gehen alle Eingaben verloren.",12,muted);
+        Text(box,"Nur Testdaten verwenden. Die Testdaten liegen im separaten Ordner SysDatIQ-Lokaltest. In der Sandbox sind sie temporär.",12,muted);
 #endif
         ActionButton(box, setup ? "Konto einrichten" : "Anmelden", () =>
         {

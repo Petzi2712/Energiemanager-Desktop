@@ -48,10 +48,11 @@ def sign_payload(out, thumbprint):
         sign(path, thumbprint)
 
 
-def build(stage, thumbprint, msi=False):
+def build(stage, thumbprint, msi=False, local_test=False):
     out = stage / "publish"
+    options = ["-p:LocalTest=true", "-p:DebugType=None"] if local_test else []
     subprocess.run(["dotnet", "publish", str(ROOT / "Desktop"), "-c", "Release",
-                    "-r", "win-x64", "--self-contained", "true", "-o", str(out)], check=True)
+                    "-r", "win-x64", "--self-contained", "true", *options, "-o", str(out)], check=True)
     if any(out.rglob("*WebView*")) or b"SysDatIQ.index.html" in (out/"SysDatIQ.dll").read_bytes():
         raise RuntimeError("Das Windows-Paket darf keine WebView enthalten.")
     for name in ("SysDatIQ.exe", "SysDatIQ.dll", "Core.dll", "PresentationFramework.dll", "e_sqlite3.dll", "hostfxr.dll"):
@@ -71,6 +72,10 @@ def build(stage, thumbprint, msi=False):
         sign_payload(out, thumbprint)
         flags = ["-DSIGN_CERT=" + thumbprint, "-DTIMESTAMP_URL=" + TIMESTAMP]
         suffix = ""
+    if local_test:
+        flags.append("-DLOCAL_TEST")
+        if "SysDatIQ-Lokaltest".encode("utf-16le") not in (out/"SysDatIQ.dll").read_bytes():
+            raise RuntimeError("Lokaler Testmodus fehlt.")
     ext = "msi" if msi else "exe"
     installer = stage / f"SysDatIQ-Setup-{VERSION}.{ext}"
     if msi:
@@ -81,6 +86,8 @@ def build(stage, thumbprint, msi=False):
     if thumbprint:
         sign(installer, thumbprint)
     dest = ROOT / f"SysDatIQ-Setup-{VERSION}{suffix}.{ext}"
+    if local_test:
+        dest = ROOT / f"SysDatIQ-Lokaltest-{VERSION}-x64-Setup{suffix}.exe"
     digest = hashlib.sha256(installer.read_bytes()).hexdigest()
     installer.replace(dest)
     dest.with_suffix("."+ext+".sha256").write_text(f"{digest}  {dest.name}\n", encoding="ascii")
@@ -89,7 +96,9 @@ def build(stage, thumbprint, msi=False):
 
 def main():
     parser = argparse.ArgumentParser()
-    parser.add_argument("--msi", action="store_true", help="Windows Installer mit wixl erstellen")
+    install = parser.add_mutually_exclusive_group()
+    install.add_argument("--local-test", action="store_true", help="Separater NSIS-Lokaltest mit optionaler Beispielakte")
+    install.add_argument("--msi", action="store_true", help="Windows Installer mit wixl erstellen")
     mode = parser.add_mutually_exclusive_group(required=True)
     mode.add_argument("--unsigned-test", action="store_true", help="Nur für interne Tests")
     mode.add_argument("--sign-cert", help="Fingerabdruck des Windows-Code-Signing-Zertifikats")
@@ -100,7 +109,7 @@ def main():
         if os.name != "nt" or not shutil.which("signtool"):
             parser.error("Windows mit SignTool aus dem Windows SDK erforderlich.")
     with tempfile.TemporaryDirectory(dir=ROOT, prefix=".package-") as folder:
-        build(Path(folder), args.sign_cert, args.msi)
+        build(Path(folder), args.sign_cert, args.msi, args.local_test)
 
 
 if __name__ == "__main__":

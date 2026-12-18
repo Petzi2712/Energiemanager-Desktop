@@ -17,6 +17,6 @@ sealed partial class MainWindow
     {
         var box=Card(body);
         Text(box,"Lokaler Test",20);
-        Text(box,"Updates sind in dieser Testfassung deaktiviert. Verwende nur erfundene Daten. Beim Schließen der Windows-Sandbox gehen alle Eingaben verloren.",14,muted);
+        Text(box,"Updates sind in dieser Testfassung deaktiviert. Verwende nur erfundene Daten. Die Testdaten liegen im separaten Ordner SysDatIQ-Lokaltest. In der Sandbox sind sie temporär.",14,muted);
     }
 }

@@ -1,0 +1,41 @@
+name: Windows desktop installer
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['Desktop/**', 'Core/**', 'LocalTest/**', 'Tests/**', 'package.py', 'Setup.nsi', '.github/workflows/windows-test.yml']
+permissions:
+  contents: read
+jobs:
+  install:
+    runs-on: windows-2025
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-dotnet@v5
+        with:
+          dotnet-version: '10.0.x'
+      - name: Test core
+        run: dotnet run --project Tests
+      - name: Build unsigned test installer
+        shell: pwsh
+        run: |
+          $nsis = "${env:ProgramFiles(x86)}\NSIS"
+          if (!(Test-Path "$nsis\makensis.exe")) {
+            choco install nsis --yes --no-progress
+            if ($LASTEXITCODE) { throw 'NSIS installation failed' }
+          }
+          $env:Path = "$nsis;$env:Path"
+          python package.py --local-test --unsigned-test
+      - name: Install, open and uninstall
+        shell: pwsh
+        run: ./Tests/windows-install.ps1 -Setup (Get-Item SysDatIQ-Lokaltest-*.exe).FullName
+      - uses: actions/upload-artifact@v4
+        with:
+          name: SysDatIQ-Windows-x64-unsigned
+          path: |
+            SysDatIQ-Lokaltest-*.exe
+            SysDatIQ-Lokaltest-*.exe.sha256
+          if-no-files-found: error
