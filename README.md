@@ -2,7 +2,17 @@
 
 Entwicklungsstand für Windows 11 x64. **Nur synthetische Testdaten verwenden.** Keine Produktivfreigabe, Zertifizierung oder steuerliche Freigabe. Die [Auftragsfassung](docs/Auftrag.md) beschreibt das Ziel, die [Matrix](docs/Matrix.md) den bisherigen Umfang.
 
-## Lokal testen ohne Store
+## Lokale Installation unter Windows
+
+[Windows-Setup 0.3.1 x64 herunterladen](https://raw.githubusercontent.com/Petzi2712/Energiemanager-Desktop/e2c51ae0255247870e472cb4dec6cfe5a46cb958/SysDatIQ-Lokaltest-0.3.1-x64-Setup-TEST-UNSIGNIERT.exe) · [SHA-256](https://raw.githubusercontent.com/Petzi2712/Energiemanager-Desktop/e2c51ae0255247870e472cb4dec6cfe5a46cb958/SysDatIQ-Lokaltest-0.3.1-x64-Setup-TEST-UNSIGNIERT.exe.sha256)
+
+Diesen unsignierten NSIS-Assistenten für den lokalen Test ohne Store verwenden. Im Startmenü **SysDatIQ Lokaltest** öffnen. Das Setup installiert unter `%LOCALAPPDATA%\Programs\SysDatIQ-Lokaltest`. Es ersetzt die frühere MSI-Fassung nicht. Ein neues Testkonto einrichten und für Diagramme die Beispielakte auswählen. Die Testdaten unter `%LOCALAPPDATA%\SysDatIQ-Lokaltest` bleiben beim Entfernen erhalten. Dieser Testkanal hat keine automatische Aktualisierung.
+
+[Windows-Prüflauf](https://github.com/Petzi2712/Energiemanager-Desktop/actions/runs/50242837573) auf Windows Server 2025 mit 46 Prüfungen, automatischer Installation, Start des Hauptfensters, Verknüpfungen und Deinstallation. Die EXE und ihre Prüfsummendatei wurden nach dem Download byteweise mit dem Windows-Build verglichen. Reproduzierbarer Ablauf mit `python package.py --local-test --unsigned-test` und der Workflowdatei `.github/workflows/windows-test.yml`.
+
+**Smart App Control kann weiterhin blockieren.** Der Windows-Test prüft keine Freigabe auf einem bestimmten Windows-11-PC. Bei einer Sperre die Schutzfunktionen eingeschaltet lassen. Microsoft bietet eine [Dateiprüfung für Smart App Control](https://www.microsoft.com/en-us/wdsi/filesubmission) an. Bei Bedarf genau die in der Meldung genannte Programmdatei wählen. Keine Kundendaten, Datenbanken oder Sicherungen hochladen. Eine Prüfung ist keine Signierung und garantiert keine Freigabe.
+
+## Optionaler Test in einer Windows-Sandbox
 
 [Offline-Testpaket 0.3.1 für Windows x64 herunterladen](https://raw.githubusercontent.com/Petzi2712/Energiemanager-Desktop/358bb5789bcb573e9d1cecbffcaa5b412c425995/SysDatIQ-Test.zip) · [Anleitung](LocalTest/Anleitung.txt) · [Bildschirmfoto mit Testdaten](docs/Windows-Lokaltest.png)
 
